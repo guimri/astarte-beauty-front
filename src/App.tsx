@@ -12,6 +12,7 @@ import Orders from './pages/Orders'
 import AdminLayout from './pages/admin/AdminLayout'
 import AdminProducts from './pages/admin/AdminProducts'
 import AdminCustomers from './pages/admin/AdminCustomers'
+import AdminCustomerDetail from './pages/admin/AdminCustomerDetail'
 import AdminStock from './pages/admin/AdminStock'
 import AdminSales from './pages/admin/AdminSales'
 import AdminExchanges from './pages/admin/AdminExchanges'
@@ -35,6 +36,7 @@ function App() {
         <Route path="/admin" element={<AdminLayout />}>
           <Route path="produtos" element={<AdminProducts />} />
           <Route path="clientes" element={<AdminCustomers />} />
+          <Route path="clientes/:id" element={<AdminCustomerDetail />} />
           <Route path="estoque" element={<AdminStock />} />
           <Route path="vendas" element={<AdminSales />} />
           <Route path="trocas" element={<AdminExchanges />} />
