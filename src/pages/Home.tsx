@@ -1,11 +1,13 @@
-import ProductCard from "../components/ProductCard";
+import ProductCard from "../components/ProductCard"
+import { products } from "../data/products"
 
 function Home() {
     return (
         <div>
             <h2>Destaques</h2>
-            <ProductCard name="Batom Matte" price={39.9}/>
-            <ProductCard name="Base Líquida" price={59.9}/>
+            {products.map((product) => (
+                <ProductCard key={product.id} product={product} />
+            ))}
         </div>
     )
 }

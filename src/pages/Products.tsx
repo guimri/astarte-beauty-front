@@ -1,13 +1,14 @@
 import { Link } from "react-router-dom"
+import ProductCard from "../components/ProductCard"
+import { products } from "../data/products"
 
 function Products() {
     return(
         <div>
             <h2>Todos os produtos</h2>
-            <ul>
-                <li><Link to="/produtos/1">Batom Matte</Link></li>
-                <li><Link to="/produtos/2">Base Líquida</Link></li>
-            </ul>
+            {products.map((product) => (
+                <ProductCard key={product.id} product={product} />
+            ))}
         </div>
     )
 }
