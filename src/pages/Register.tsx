@@ -30,6 +30,8 @@ function Register() {
             email,
             senha,
             enderecos: [],
+            cartoes: [],
+            cupons: [],
             ativo: true
         })
 

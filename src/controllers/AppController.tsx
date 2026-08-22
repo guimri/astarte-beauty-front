@@ -1,6 +1,6 @@
 import { createContext, useState, useContext } from 'react'
 import type { ReactNode } from 'react'
-import type { Customer, CartItem, Product, Address } from '../models/types'
+import type { Customer, CartItem, Product, Address, CreditCard, Cupom } from '../models/types'
 import {
   findCustomerByCredentials,
   insertCustomer,

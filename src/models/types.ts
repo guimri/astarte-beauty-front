@@ -13,6 +13,22 @@ export type Address = {
   observacoes?: string
 }
 
+export type CreditCard = {
+  id: string
+  numero: string
+  nomeTitular: string
+  validade: string
+  cvv: string
+}
+
+export type Cupom = {
+  id: string
+  tipo: 'troca' | 'promocional'
+  codigo: string
+  usado: boolean
+}
+
+
 export type Customer = {
     id: string
     nome: string
@@ -26,6 +42,8 @@ export type Customer = {
     senha: string
     ativo: boolean
     enderecos: Address[]
+    cartoes: CreditCard[]
+    cupons: Cupom[]
 }
 
 export type Product = {

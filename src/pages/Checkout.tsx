@@ -25,7 +25,7 @@ function Checkout() {
             <div>
                 <h2>Finalizar compra</h2>
                 <p>Você precisa estar logado para finalizar a compra.</p>
-                <Link to="/login">Ir para login</Link>
+                <Link to="/entrar">Ir para login</Link>
             </div>
         )
     }
