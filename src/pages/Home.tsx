@@ -1,5 +1,5 @@
-import ProductCard from "../components/ProductCard"
-import { products } from "../data/products"
+import ProductCard from "../views/components/ProductCard"
+import { products } from "../models/ProductsData"
 
 function Home() {
     return (

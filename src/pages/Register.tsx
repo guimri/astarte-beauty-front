@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useApp } from '../context/AppContext.tsx'
-import { maskPhone } from '../utils/masks.ts'
-import { maskCPF } from '../utils/masks.ts'
+import { useApp } from '../controllers/AppController.tsx'
+import { maskPhone, maskCPF } from '../utils/masks.ts'
+
 
 
 function Register() {

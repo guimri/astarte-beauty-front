@@ -1,5 +1,5 @@
 import { useParams, useNavigate } from "react-router-dom";
-import { useApp } from "../../context/AppContext";
+import { useApp } from "../../controllers/AppController";
 import { useEffect, useState } from "react";
 
 function AdminCustomerDetail() {

@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
-import { useApp } from '../context/AppContext'
-import type { Product } from '../types'
+import { useApp } from '../../controllers/AppController'
+import type { Product } from '../../models/types'
 
 type ProductCardProps = {
     product: Product
