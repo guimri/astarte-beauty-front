@@ -1,3 +1,18 @@
+export type Address = {
+  id: string
+  nomeEndereco: string
+  tipoResidencia: string
+  tipoLogradouro: string
+  logradouro: string
+  numero: string
+  bairro: string
+  cep: string
+  cidade: string
+  estado: string
+  pais: string
+  observacoes?: string
+}
+
 export type Customer = {
     id: string
     nome: string
@@ -10,6 +25,7 @@ export type Customer = {
     email: string
     senha: string
     ativo: boolean
+    enderecos: Address[]
 }
 
 export type Product = {

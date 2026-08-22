@@ -29,6 +29,7 @@ function Register() {
             telefone: {numero},
             email,
             senha,
+            enderecos: [],
             ativo: true
         })
 
