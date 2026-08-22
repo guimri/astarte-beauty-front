@@ -1,13 +1,20 @@
+import { Link } from 'react-router-dom'
+import { useApp } from '../context/AppContext'
+import type { Product } from '../types'
+
 type ProductCardProps = {
-    name: string
-    price: number
+    product: Product
 }
 
-function ProductCard({name, price}: ProductCardProps) {
+function ProductCard({ product }: ProductCardProps) {
+
+    const { addToCart } = useApp()
+
     return (
         <div>
-            <p>{name}</p>
-            <p>R$ {price.toFixed(2)}</p>
+            <Link to={`/produtos/${product.id}`}>{product.nome}</Link>
+            <p>R$ {product.preco.toFixed(2)}</p>
+            <button onClick={() => addToCart(product, 1)}>Adicionar ao carrinho</button>
         </div>
     )
 }
