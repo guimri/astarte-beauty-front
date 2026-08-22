@@ -1,6 +1,6 @@
 import { useParams } from "react-router-dom"
-import { products } from "../models/productsData"
-import { useApp } from "../../controllers/AppController"
+import { products } from "../models/ProductsData"
+import { useApp } from "../controllers/AppController"
 
 
 function ProductsDetail() {
