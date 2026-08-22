@@ -1,17 +1,22 @@
 import {createContext, useState, useContext} from 'react'
 import type { ReactNode } from 'react'
-import type { Customer } from '../types'
+import type { Customer, CartItem, Product } from '../types'
 
 type AppContextType = {
     customers: Customer[]
     addCustomer: (customer: Customer) => void
     updateCustomer: (id: string, data: Partial<Customer>) => void
+    cart: CartItem[]
+    addToCart: (product: Product, quantidade: number) => void
+    updateCartQuantity: (productId: string, quantidade: number) => void
+    removeFromCart: (productId: string) => void
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined)
 
 export function AppProvider({ children }: { children: ReactNode }) {
     const [customers, setCustomers] = useState<Customer[]>([])
+    const [cart, setCart] = useState<CartItem[]>([])
 
     function addCustomer(customer: Customer) {
         setCustomers(prevCustomers => [...prevCustomers, customer])
@@ -23,8 +28,46 @@ export function AppProvider({ children }: { children: ReactNode }) {
         )
     }
 
+    function addToCart(product: Product, quantidade: number) {
+        setCart((prevCart) => {
+            const existingItem = prevCart.find((item) => item.product.id === product.id)
+
+            if (existingItem) {
+                const updatedCart = Math.min(existingItem.quantidade + quantidade, product.estoque)
+                return prevCart.map((item) =>
+                    item.product.id === product.id ? { ...item, quantidade: updatedCart } : item
+                )
+            }
+
+            return [...prevCart, { product, quantidade: Math.min(quantidade, product.estoque) }]
+
+        })
+    }
+
+    function updateCartQuantity(productId: string, quantidade: number) {
+        setCart((prevCart) =>
+            prevCart.map((item) =>
+                item.product.id === productId ? { ...item, quantidade: Math.min(quantidade, item.product.estoque) } : item
+            )
+        )
+    }
+
+    function removeFromCart(productId: string) {
+        setCart((prevCart) => prevCart.filter((item) => item.product.id !== productId))
+    }
+
     return (
-        <AppContext.Provider value={{ customers, addCustomer, updateCustomer }}>
+        <AppContext.Provider 
+            value={{ 
+                customers,
+                addCustomer,
+                updateCustomer,
+                cart,
+                addToCart,
+                updateCartQuantity,
+                removeFromCart,
+                }}
+        >
             {children}
         </AppContext.Provider>
     )
