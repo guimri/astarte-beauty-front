@@ -1,6 +1,10 @@
 import { Link } from 'react-router-dom'
+import { useApp } from '../context/AppContext'
 
 function Header() {
+
+    const { loggedInCustomer, logout } = useApp()
+
     return (
         <header>
             <h1>Astarte Beauty</h1>
@@ -18,8 +22,13 @@ function Header() {
                 <Link to="/entrar">Entrar</Link>
                 {' | '}
                 <Link to="/admin">Admin</Link>
-
             </nav>
+
+            {loggedInCustomer && (
+                <p>
+                    Olá, {loggedInCustomer.nome}! <button onClick={logout}>Sair</button>
+                </p>
+            )}
         </header>
     )
 }

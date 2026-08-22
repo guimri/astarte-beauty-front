@@ -10,6 +10,9 @@ type AppContextType = {
     addToCart: (product: Product, quantidade: number) => void
     updateCartQuantity: (productId: string, quantidade: number) => void
     removeFromCart: (productId: string) => void
+    loggedInCustomer?: Customer | null
+    login: (email: string, senha: string) => boolean
+    logout: () => void
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined)
@@ -17,6 +20,7 @@ const AppContext = createContext<AppContextType | undefined>(undefined)
 export function AppProvider({ children }: { children: ReactNode }) {
     const [customers, setCustomers] = useState<Customer[]>([])
     const [cart, setCart] = useState<CartItem[]>([])
+    const [loggedInCustomer, setLoggedInCustomer] = useState<Customer | null>(null)
 
     function addCustomer(customer: Customer) {
         setCustomers(prevCustomers => [...prevCustomers, customer])
@@ -26,6 +30,25 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setCustomers((prevCustomers) =>
             prevCustomers.map((customer) => (customer.id === id ? { ...customer, ...data } : customer))
         )
+    }
+
+    function login(email: string, senha: string) {
+        const found = customers.find((c) => c.email === email && c.senha === senha)
+
+        if (!found) {
+            return false
+        }
+
+        if (!found.ativo) {
+            return false
+        }
+
+        setLoggedInCustomer(found)
+        return true
+    }
+
+    function logout() {
+        setLoggedInCustomer(null)
     }
 
     function addToCart(product: Product, quantidade: number) {
@@ -66,6 +89,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
                 addToCart,
                 updateCartQuantity,
                 removeFromCart,
+                loggedInCustomer,
+                login,
+                logout
                 }}
         >
             {children}
