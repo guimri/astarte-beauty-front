@@ -14,6 +14,8 @@ function AdminLayout() {
                 <Link to="/admin/vendas">Vendas</Link>
                 {' | '}
                 <Link to="/admin/trocas">Trocas</Link>
+                {' | '}
+                <Link to="/admin/analise">Análises</Link>
             </nav>
             <hr />
             <Outlet />

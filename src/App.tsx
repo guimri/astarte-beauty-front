@@ -17,6 +17,7 @@ import AdminCustomerDetail from './pages/admin/AdminCustomerDetail'
 import AdminStock from './pages/admin/AdminStock'
 import AdminSales from './pages/admin/AdminSales'
 import AdminExchanges from './pages/admin/AdminExchanges'
+import AdminAnalytics from './pages/admin/AdminAnalytics'
 import './App.css'
 
 
@@ -41,6 +42,7 @@ function App() {
           <Route path="estoque" element={<AdminStock />} />
           <Route path="vendas" element={<AdminSales />} />
           <Route path="trocas" element={<AdminExchanges />} />
+          <Route path="analise" element={<AdminAnalytics />} />
         </Route>
       </Routes>
       <Chatbot />
