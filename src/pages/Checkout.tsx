@@ -298,6 +298,7 @@ function Checkout() {
                             })
                         }
                         >
+                            (Teste) Gerar cupom promocional de R$ 15,00
                         </button>
 
                         <hr />

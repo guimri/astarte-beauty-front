@@ -62,3 +62,28 @@ export type CartItem = {
     product: Product
     quantidade: number
 }
+
+export type OrderStatus =
+  | 'EM ABERTO'
+  | 'EM PROCESSAMENTO'
+  | 'PAGAMENTO REALIZADO'
+  | 'EM TRÂNSITO'
+  | 'ENTREGUE'
+  | 'CANCELADO'
+  | 'TROCA SOLICITADA'
+  | 'TROCA ACEITA'
+  | 'TROCA NEGADA'
+  | 'ITEM ENVIADO'
+  | 'ITEM RECEBIDO'
+  | 'TROCA PROCESSADA'
+
+  export type Order = {
+    id: string
+    customerId: string
+    itens: CartItem[]
+    enderecoEntrega: Address
+    total: number
+    status: OrderStatus
+    dataCriacao: string
+    cuponUtilizado: string[]
+  }
