@@ -1,6 +1,6 @@
 import { createContext, useState, useContext } from 'react'
 import type { ReactNode } from 'react'
-import type { Customer, CartItem, Product, Address, CreditCard, Cupom } from '../models/types'
+import type { Customer, CartItem, Product, Address, CreditCard, Cupom, Order, OrderStatus } from '../models/types'
 import {
   findCustomerByCredentials,
   insertCustomer,
@@ -15,6 +15,15 @@ import {
   addTestCupomToCustomer,
 } from '../models/CustomerModel'
 import { applyAddToCart, applyUpdateQuantity, applyRemoveFromCart } from '../models/CartModel'
+import {
+  createOrder as createOrderModel,
+  insertOrder,
+  applyCancelOrder,
+  applyConfirmReceipt,
+  applyRequestExchange,
+  applyShipExchangeItem,
+  applyAdminStatusChange,
+} from '../models/OrderModel'
 
 type AppContextType = {
   customers: Customer[]
@@ -31,6 +40,19 @@ type AppContextType = {
   loggedInCustomer?: Customer | null
   login: (email: string, senha: string) => boolean
   logout: () => void
+  orders: Order[]
+  placeOrder: (
+    customerId: string,
+    itens: CartItem[],
+    enderecoEntrega: Address,
+    total: number,
+    cupomUtilizado: string[]
+  ) => void
+  cancelOrder: (orderId: string) => void
+  confirmOrderReceipt: (orderId: string) => void
+  requestOrderExchange: (orderId: string) => void
+  shipExchangeItem: (orderId: string) => void
+  updateOrderStatusByAdmin: (orderId: string, novoStatus: OrderStatus) => void
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined)
@@ -39,6 +61,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [customers, setCustomers] = useState<Customer[]>([])
   const [cart, setCart] = useState<CartItem[]>([])
   const [loggedInCustomer, setLoggedInCustomer] = useState<Customer | null>(null)
+  const [orders, setOrders] = useState<Order[]>([])
 
   function addCustomer(customer: Customer) {
     setCustomers((prevCustomers) => insertCustomer(prevCustomers, customer))
@@ -104,6 +127,38 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setCart((prevCart) => applyRemoveFromCart(prevCart, productId))
   }
 
+  function placeOrder(
+    customerId: string,
+    itens: CartItem[],
+    enderecoEntrega: Address,
+    total: number,
+    cuponsUtilizados: string[]
+  ) {
+    const order = createOrderModel(customerId, itens, enderecoEntrega, total, cuponsUtilizados)
+    setOrders((prevOrders) => insertOrder(prevOrders, order))
+    setCart([])
+  }
+
+  function cancelOrder(orderId: string) {
+    setOrders((prevOrders) => applyCancelOrder(prevOrders, orderId))
+  }
+
+  function confirmOrderReceipt(orderId: string) {
+    setOrders((prevOrders) => applyConfirmReceipt(prevOrders, orderId))
+  }
+
+  function requestOrderExchange(orderId: string) {
+    setOrders((prevOrders) => applyRequestExchange(prevOrders, orderId))
+  }
+
+  function shipExchangeItem(orderId: string) {
+    setOrders((prevOrders) => applyShipExchangeItem(prevOrders, orderId))
+  }
+
+  function updateOrderStatusByAdmin(orderId: string, novoStatus: OrderStatus) {
+    setOrders((prevOrders) => applyAdminStatusChange(prevOrders, orderId, novoStatus))
+  }
+
   return (
     <AppContext.Provider
       value={{
@@ -121,6 +176,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
         addCard,
         confirmPayment,
         addTestCupom,
+        orders,
+        placeOrder,
+        cancelOrder,
+        confirmOrderReceipt,
+        requestOrderExchange,
+        shipExchangeItem,
+        updateOrderStatusByAdmin,
       }}
     >
       {children}

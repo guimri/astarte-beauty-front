@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useApp } from '../controllers/AppController'
 import { calculateCartTotal } from '../models/CartModel'
 import {
@@ -11,7 +11,8 @@ import {
 import type { CardAllocation } from '../models/PaymentModel'
 
 function Checkout() {
-    const { loggedInCustomer, cart, addAddress, addCard, confirmPayment, addTestCupom } = useApp()
+    const { loggedInCustomer, cart, addAddress, addCard, confirmPayment, addTestCupom, placeOrder } = useApp()
+    const navigate = useNavigate()
 
     const [selectedAddressId, setSelectedAddressId] = useState('')
     const [showNewAddress, setShowNewAddress] = useState(false)
@@ -138,7 +139,14 @@ function Checkout() {
     }
 
     confirmPayment(loggedInCustomer!.id, selectedCuponsId)
+    const enderecoEscolhido = loggedInCustomer!.enderecos.find(
+      (endereco) => endereco.id === selectedAddressId
+    )!
+ 
+    placeOrder(loggedInCustomer!.id, cart, enderecoEscolhido, total, selectedCuponsId)
+ 
     setPaymentConfirmed(true)
+    navigate('/pedidos')
     }
 
     return (
