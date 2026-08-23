@@ -85,5 +85,5 @@ export type OrderStatus =
     total: number
     status: OrderStatus
     dataCriacao: string
-    cuponUtilizado: string[]
+    cupomUtilizado: string[]
   }
