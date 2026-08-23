@@ -1,5 +1,6 @@
 import { Routes, Route } from 'react-router-dom'
 import Header from './views/components/Header'
+import Chatbot from './views/components/Chatbot'
 import Home from './pages/Home'
 import Products from './pages/Products'
 import ProductsDetail from './pages/ProductsDetail'
@@ -42,6 +43,7 @@ function App() {
           <Route path="trocas" element={<AdminExchanges />} />
         </Route>
       </Routes>
+      <Chatbot />
     </div>
   )
 }

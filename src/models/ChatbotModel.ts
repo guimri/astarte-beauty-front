@@ -16,7 +16,7 @@ export function generateBotResponse(userMessage: string, products: Product[]): s
 
         if (encontrados.length > 0) {
             const nomes = encontrados.map((product) => product.nome).join(', ')
-            return 'Temos ótimas opções de maquiagem: ${nomes}. Quer que eu detalhe alguma delas?'
+            return `Temos ótimas opções de maquiagem: ${nomes}. Quer que eu detalhe alguma delas?`
         }
     }
 
@@ -25,7 +25,7 @@ export function generateBotResponse(userMessage: string, products: Product[]): s
 
         if (encontrados.length > 0) {
             const nomes = encontrados.map((product) => product.nome).join(', ')
-            return 'Para cuidados com a pele, recomendo: ${nomes}. Posso te ajudar a escolher pelo seu tipo de pele!'
+            return `Para cuidados com a pele, recomendo: ${nomes}. Posso te ajudar a escolher pelo seu tipo de pele!`
         }
     }
 
