@@ -19,12 +19,14 @@ export type CreditCard = {
   nomeTitular: string
   validade: string
   cvv: string
+  bandeira: string
 }
 
 export type Cupom = {
   id: string
   tipo: 'troca' | 'promocional'
   codigo: string
+  valor: number
   usado: boolean
 }
 

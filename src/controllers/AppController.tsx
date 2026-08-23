@@ -7,6 +7,12 @@ import {
   applyCustomerUpdate,
   applyAddressToCustomers,
   applyAddressToLoggedInCustomer,
+  applyCardToCustomers,
+  applyCardToLoggedInCustomer,
+  markCupomAsUsed,
+  markCupomAsUsedForLoggedInCustomer,
+  addTestCupom as addTestCupomModel,
+  addTestCupomToCustomer,
 } from '../models/CustomerModel'
 import { applyAddToCart, applyUpdateQuantity, applyRemoveFromCart } from '../models/CartModel'
 
@@ -15,6 +21,9 @@ type AppContextType = {
   addCustomer: (customer: Customer) => void
   updateCustomer: (id: string, data: Partial<Customer>) => void
   addAddress: (customerId: string, address: Address) => void
+  addCard: (customerId: string, card: CreditCard) => void
+  confirmPayment: (customerId: string, cupomId: string[]) => void
+  addTestCupom: (customerId: string, cupom: Cupom) => void
   cart: CartItem[]
   addToCart: (product: Product, quantidade: number) => void
   updateCartQuantity: (productId: string, quantidade: number) => void
@@ -57,6 +66,28 @@ export function AppProvider({ children }: { children: ReactNode }) {
     )
   }
 
+  function addCard(customerId: string, card: CreditCard) {
+    setCustomers((prevCustomers) => applyCardToCustomers(prevCustomers, customerId, card))
+    setLoggedInCustomer((prevCustomer) =>
+      applyCardToLoggedInCustomer(prevCustomer, customerId, card)
+    )
+  }
+
+  function confirmPayment(customerId: string, cupomIds: string[]) {
+    setCustomers((prevCustomers) => markCupomAsUsed(prevCustomers, customerId, cupomIds))
+    setLoggedInCustomer((prevCustomer) =>
+      markCupomAsUsedForLoggedInCustomer(prevCustomer, customerId, cupomIds)
+    )
+  }
+
+  //temporario, vou mudar quando implementar o back
+  function addTestCupom(customerId: string, cupom: Cupom) {
+    setCustomers((prevCustomers) => addTestCupomToCustomer(prevCustomers, customerId, cupom))
+    setLoggedInCustomer((prevCustomer) =>
+      addTestCupomModel(prevCustomer, customerId, cupom)
+    )
+  }
+
   function logout() {
     setLoggedInCustomer(null)
   }
@@ -87,6 +118,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
         loggedInCustomer,
         login,
         logout,
+        addCard,
+        confirmPayment,
+        addTestCupom,
       }}
     >
       {children}

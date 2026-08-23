@@ -1,10 +1,17 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { useApp } from '../controllers/AppController'
+import { calculateCartTotal } from '../models/CartModel'
+import {
+    calculateCuponsTotal,
+    calculateRemainingAfterCupons,
+    validateOnlyOnePromotionalCupom,
+    validateCardAllocations,
+} from '../models/PaymentModel'
+import type { CardAllocation } from '../models/PaymentModel'
 
 function Checkout() {
-    const { loggedInCustomer, cart, addAddress } = useApp()
-    const navigate = useNavigate()
+    const { loggedInCustomer, cart, addAddress, addCard, confirmPayment, addTestCupom } = useApp()
 
     const [selectedAddressId, setSelectedAddressId] = useState('')
     const [showNewAddress, setShowNewAddress] = useState(false)
@@ -19,6 +26,19 @@ function Checkout() {
     const [cidade, setCidade] = useState('')
     const [estado, setEstado] = useState('')
     const [pais, setPais] = useState('')
+
+    const [showNewCard, setShowNewCard] = useState(false)
+    const [numeroCartao, setNumeroCartao] = useState('')
+    const [nomeTitular, setNomeTitular] = useState('')
+    const [validade, setValidade] = useState('')
+    const [cvv, setCvv] = useState('')
+    const [bandeira, setBandeira] = useState('')
+
+    const [selectedCardId, setSelectedCardId] = useState<string[]>([])
+    const [cardValues, setCardValues] = useState<Record<string, string>>({})
+    const [selectedCuponsId, setSelectedCuponsId] = useState<string[]>([])
+    const [paymentError, setPaymentError] = useState('')
+    const [paymentConfirmed, setPaymentConfirmed] = useState(false)
 
     if (!loggedInCustomer) {
         return (
@@ -38,6 +58,12 @@ function Checkout() {
             </div>
         )
     }
+
+    const total = calculateCartTotal(cart)
+    const availableCupons = loggedInCustomer.cupons.filter((cupom) => !cupom.usado)
+    const selectedCupons = availableCupons.filter((cupom) => selectedCuponsId.includes(cupom.id))
+    const totalCupons = calculateCuponsTotal(selectedCupons)
+    const remaining = calculateRemainingAfterCupons(total, selectedCupons)
 
     function handleAddAddress(event: React.FormEvent) {
         event.preventDefault()
@@ -59,6 +85,60 @@ function Checkout() {
         addAddress(loggedInCustomer!.id, newAddress)
         setSelectedAddressId(newAddress.id)
         setShowNewAddress(false)
+    }
+
+    function handleAddCard(event: React.FormEvent) {
+        event.preventDefault()
+
+        const newCard = {
+            id: crypto.randomUUID(),
+            numero: numeroCartao,
+            nomeTitular,
+            bandeira,
+            cvv,
+            validade
+        }
+
+        addCard(loggedInCustomer!.id, newCard)
+        setShowNewCard(false)
+        setNumeroCartao('')
+        setNomeTitular('')
+        setBandeira('')
+        setCvv('')
+    }
+
+    function toggleCardSelected(cardId: string) {
+        setSelectedCardId((prev) =>
+        prev.includes(cardId) ? prev.filter((id) => id !== cardId) : [...prev, cardId])
+    }
+
+    function toggleCupomSelected(cupomId: string) {
+        setSelectedCuponsId((prev) =>
+            prev.includes(cupomId) ? prev.filter((id) => id !== cupomId) : [...prev, cupomId])
+    }
+
+    function handleConfirmPayment() {
+        setPaymentError('')
+
+        if (!validateOnlyOnePromotionalCupom(selectedCupons)) {
+            setPaymentError('Apenas um cupom promocional pode ser utilizado por compra.')
+            return
+        }
+
+        const allocations: CardAllocation[] = selectedCardId.map((cartaoId) =>({
+        cartaoId,
+        valor: Number(cardValues[cartaoId] ?? 0),
+    }))
+
+    const validation = validateCardAllocations(allocations, remaining)
+
+    if (!validation.valido) {
+        setPaymentError(validation.mensagem ?? 'Pagamento inválido.')
+        return
+    }
+
+    confirmPayment(loggedInCustomer!.id, selectedCuponsId)
+    setPaymentConfirmed(true)
     }
 
     return (
@@ -182,10 +262,123 @@ function Checkout() {
                             required
                         />
                     </div>
-
-                    <button type="submit">Salvar endereço</button>
-                </form>
+                        <button type="submit">Salvar endereço</button>
+                        </form>
             )}
+                
+                    <hr />
+
+                    <h3>Cupons</h3>
+
+                    {availableCupons.length === 0 && <p>Você não tem cupons disponíveis</p>}
+
+                    {availableCupons.map((cupom) => (
+                    <div key={cupom.id}>
+                        <label>
+                            <input
+                                type = "checkbox"
+                                checked = {selectedCuponsId.includes(cupom.id)}
+                                onChange = {() => toggleCupomSelected(cupom.id)}
+                            />
+                            {' '}
+                        Cupom de {cupom.tipo} - R$ {cupom.valor.toFixed(2)}
+                        </label>
+                    </div>
+                    ))}
+
+                    <button
+                        type = "button"
+                        onClick={() =>
+                            addTestCupom(loggedInCustomer!.id, {
+                                id: crypto.randomUUID(),
+                                tipo: 'promocional',
+                                valor: 15,
+                                codigo: 'CUPOM15',
+                                usado: false,
+                            })
+                        }
+                        >
+                        </button>
+
+                        <hr />
+
+                        <h3>Cartões de crédito</h3>
+
+                        {loggedInCustomer.cartoes.length === 0 && <p>Nenhum cartão cadastrado.</p>}
+
+                        {loggedInCustomer.cartoes.map((cartao) =>
+                            <div key={cartao.id}>
+                                <label>
+                                    <input
+                                        type = "checkbox"
+                                        checked = {selectedCardId.includes(cartao.id)}
+                                        onChange={() => toggleCardSelected(cartao.id)}
+                                    />
+                                    {' '}
+                                    {cartao.bandeira} terminado em {cartao.numero.slice(-4)}
+                                </label>
+                                {selectedCardId.includes(cartao.id) && (
+                                    <input
+                                        type = "number"
+                                        placeholder = "Valor a pagar neste cartão"
+                                        value = {cardValues[cartao.id] ?? ''}
+                                        onChange={(e) =>
+                                            setCardValues((prev) => ({ ...prev, [cartao.id]: e.target.value}))
+                                        }
+                                    />
+                                )}
+                                </div>
+                        )}
+
+                        <button type="button" onClick={() => setShowNewCard(!showNewCard)}>
+                            {showNewCard ? 'Cancelar' : 'Adicionar novo cartão'}
+                        </button>
+
+                        {showNewCard && (
+                            <form onSubmit={handleAddCard}>
+                                <div>
+                                    <label>Número do cartão:</label>
+                                    <input value={numeroCartao} onChange={(e) =>
+                                        setNumeroCartao(e.target.value)} required />
+                                </div>
+                                <div>
+                                    <label>Nome impresso no cartão:</label>
+                                    <input value={nomeTitular} onChange={(e) =>
+                                        setNomeTitular(e.target.value)} required />
+                                </div>
+                                <div>
+                                    <label>Bandeira:</label>
+                                    <input value={bandeira} onChange={(e) =>
+                                        setBandeira(e.target.value)} required />
+                                </div>
+                                <div>
+                                    <label>Validade:</label>
+                                    <input value={validade} onChange={(e) =>
+                                        setValidade(e.target.value)} required />
+                                </div>
+                                <div>
+                                    <label>CVV:</label>
+                                    <input value={cvv} onChange={(e) =>
+                                        setCvv(e.target.value)} required />
+                                </div>
+                                <button type="submit">Salvar cartão</button>
+                            </form>
+                        )}
+
+                            <hr />
+
+                            <h3>Resumo do pagamento</h3>
+                            <p>Total do pedido: R$ {total.toFixed(2)}</p>
+                            <p>Total em cupons: R$ {totalCupons.toFixed(2)}</p>
+                            <p>Restante a pagar no cartão: R$ {remaining.toFixed(2)}</p>
+
+
+                            {paymentError && <p style={{ color: 'red' }}> {paymentError}</p>}
+                            {paymentConfirmed && <p style={{ color: 'green' }}> Pagamento validado com sucesso!</p>}
+
+                            <button type="button" onClick={handleConfirmPayment} disabled={!selectedAddressId}>
+                                Confirmar Pagamento
+                            </button>
         </div>
         
     )
