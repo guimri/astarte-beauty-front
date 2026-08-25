@@ -6,13 +6,12 @@ function Cart() {
     const { cart, updateCartQuantity, removeFromCart } = useApp()
 
     const total = cart.reduce(
-        (soma, item) => soma + item.product.preco * item.quantidade,
-        0
+        (soma, item) => soma + item.product.preco * item.quantidade, 0
     )
 
     if (cart.length === 0) {
         return (
-            <div>
+            <div className="page">
                 <h2>Carrinho</h2>
                 <p>O carrinho está vazio.</p>
                 <Link to="/produtos">Continuar comprando</Link>
@@ -21,28 +20,44 @@ function Cart() {
     }
 
     return (
-        <div>
+        <div className="page">
             <h2>Carrinho</h2>
-            <ul>
+
+            <div className="stack">
                 {cart.map((item) => (
-                    <li key={item.product.id}>
+                    <div key={item.product.id} className="card row" style={{ justifyContent: 'space-between' }}>
                         {item.product.nome} - R$ {item.product.preco.toFixed(2)} x {' '}
-                        <input
-                            type="number"
-                            value={item.quantidade}
-                            min= {1}
-                            max= {item.product.estoque}
-                            onChange={(e) =>
-                                updateCartQuantity(item.product.id, Number(e.target.value))
-                            }
-                        />
-                        {' '}
-                        <button onClick={() => removeFromCart(item.product.id)}>Remover</button>
-                    </li>
+
+                        <div>
+                            <strong>{item.product.nome}</strong>
+                            <p className="price" style={{ margin: 0 }}>R$ {item.product.preco.toFixed(2)}</p>
+                        </div>
+
+                        <div className="row">
+                            <input
+                                type="number"
+                                value={item.quantidade}
+                                min={1}
+                                max={item.product.estoque}
+                                style={{ maxWidth: 80, marginBottom: 0 }}
+                                onChange={(e) =>
+                                    updateCartQuantity(item.product.id, Number(e.target.value))
+                                }
+                            />
+                            <button className="btn-outline" onClick={() => removeFromCart(item.product.id)}>Remover</button>
+                        </div>
+                    </div>
                 ))}
-            </ul>
-            <p>Total: R$ {total.toFixed(2)}</p>
-            <Link to="/checkout">Finalizar compra</Link>
+            </div>
+
+            <hr />
+
+            <div className="row" style={{ justifyContent: 'space-between' }}>
+                <h3>Total: <span className="price">R$ {total.toFixed(2)}</span></h3>
+                <Link to="/checkout">
+                    <button>Finalizar compra</button>
+                </Link>
+            </div>
         </div>
     )
 }

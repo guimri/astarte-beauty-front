@@ -3,11 +3,13 @@ import { products } from "../models/ProductsData"
 
 function Products() {
     return(
-        <div>
+        <div className="page">
             <h2>Todos os produtos</h2>
-            {products.map((product) => (
-                <ProductCard key={product.id} product={product} />
-            ))}
+            <div className="grid grid-products">
+                {products.map((product) =>(
+                    <ProductCard key={product.id} product={product} />
+                ))}
+            </div>
         </div>
     )
 }

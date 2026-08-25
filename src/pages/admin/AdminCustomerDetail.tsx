@@ -20,8 +20,13 @@ function AdminCustomerDetail() {
     }, [customer])
 
     if (!customer) {
-        return <p>Cliente não encontrado</p>
+        return (
+            <div>
+                <p>Cliente não encontrado</p>
+            </div>
+        )
     }
+
 
     function handleSave(event: React.FormEvent) {
         event.preventDefault()
@@ -37,23 +42,24 @@ function AdminCustomerDetail() {
         <div>
             <h3>Editar Cliente</h3>
 
-            <form onSubmit={handleSave}>
-                <div>
-                    <label>Nome:</label>
-                    <input value={nome} onChange={(e) => setNome(e.target.value)} required />
-                </div>
+            <form onSubmit={handleSave} className="card">
+                <label>Nome:</label>
+                <input value={nome} onChange={(e) => setNome(e.target.value)} required />
 
-                <div>
-                    <label>Email:</label>
-                    <input value={email} onChange={(e) => setEmail(e.target.value)} required />
-                </div>
 
-                <button type="submit">Salvar</button>
+                <label>Email:</label>
+                <input value={email} onChange={(e) => setEmail(e.target.value)} required />
+
+
+                <div className="row" style={{ marginTop: 'var(--space-3)' }}>
+                    <button type="submit">Salvar</button>
+
+
+                    <button type="button" className="btn-outline" onClick={handleToggleActive}>
+                        {customer.ativo ? 'Inativar cliente' : 'Ativar cliente'}
+                    </button>
+                </div>
             </form>
-
-            <button onClick={handleToggleActive}>
-                {customer.ativo ? 'Inativar cliente' : 'Ativar cliente'}
-            </button>
         </div>
     )
 }

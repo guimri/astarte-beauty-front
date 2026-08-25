@@ -1,24 +1,29 @@
-import {Link, Outlet} from 'react-router-dom'
+import { NavLink, Outlet } from 'react-router-dom'
+import AstarteMark from '../../views/components/AstarteMark'
+import "../../views/components/AdminLayout.css"
 
 function AdminLayout() {
     return (
-        <div>
-            <h2>Painel Admin</h2>
-            <nav>
-                <Link to="/admin/produtos">Produtos</Link>
-                {' | '}
-                <Link to="/admin/clientes">Clientes</Link>
-                {' | '}
-                <Link to="/admin/estoque">estoque</Link>
-                {' | '}
-                <Link to="/admin/vendas">Vendas</Link>
-                {' | '}
-                <Link to="/admin/trocas">Trocas</Link>
-                {' | '}
-                <Link to="/admin/analise">Análises</Link>
-            </nav>
-            <hr />
-            <Outlet />
+        <div className="admin-layout">
+            <aside className="admin-sidebar">
+                <div className="admin-sidebar__brand">
+                    <AstarteMark size={18} color="var(--color-gold)" />
+                    <h2>Painel Admin</h2>
+                </div>
+
+                <nav className="admin-sidebar__nav">
+                    <NavLink to="/admin/produtos">Produtos</NavLink>
+                    <NavLink to="/admin/clientes">Clientes</NavLink>
+                    <NavLink to="/admin/estoque">Estoque</NavLink>
+                    <NavLink to="/admin/vendas">Vendas</NavLink>
+                    <NavLink to="/admin/trocas">Trocas</NavLink>
+                    <NavLink to="/admin/analise">Análise</NavLink>
+                </nav>
+            </aside>
+            
+            <main className="admin-content">
+                <Outlet />
+            </main>
         </div>
     )
 }

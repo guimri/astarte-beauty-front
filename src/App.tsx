@@ -18,7 +18,6 @@ import AdminStock from './pages/admin/AdminStock'
 import AdminSales from './pages/admin/AdminSales'
 import AdminExchanges from './pages/admin/AdminExchanges'
 import AdminAnalytics from './pages/admin/AdminAnalytics'
-import './App.css'
 
 
 function App() {

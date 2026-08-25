@@ -39,9 +39,10 @@ function Register() {
     }
 
     return (
-        <div>
+        <div className='page'>
             <h2>Cadastro de Cliente</h2>
-            <form onSubmit={handleSubmit}>
+
+            <form onSubmit={handleSubmit} className='card'>
                 <div>
                     <label>Nome:</label>
                     <input placeholder="Insira seu nome" value={nome} onChange={(e) => setNome(e.target.value)} required />

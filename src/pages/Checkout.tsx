@@ -43,7 +43,7 @@ function Checkout() {
 
     if (!loggedInCustomer) {
         return (
-            <div>
+            <div className='page'>
                 <h2>Finalizar compra</h2>
                 <p>Você precisa estar logado para finalizar a compra.</p>
                 <Link to="/entrar">Ir para login</Link>
@@ -53,7 +53,7 @@ function Checkout() {
 
     if (cart.length === 0) {
         return (
-            <div>
+            <div className='page'>
                 <h2>Finalizar compra</h2>
                 <p>Seu carrinho está vazio.</p>
             </div>
@@ -150,37 +150,38 @@ function Checkout() {
     }
 
     return (
-        <div>
+        <div className='page'>
             <h2>Finalizar compra</h2>
+            <p>Total do Pedido: <span className='price'>R$ {total.toFixed(2)}</span></p>
+
+            <div className='card' style={{ marginBottom: 'var(--space-5)' }}>
             <h3>Selecione um endereço</h3>
 
             {loggedInCustomer.enderecos.length === 0 && (
                 <p>Você ainda não possui endereços cadastrados.</p>
             )}
 
+            <div className='stack'>
             {loggedInCustomer.enderecos.map((endereco) => (
-                <div key={endereco.id}>
-                    <label>
+                    <label key={endereco.id} className='row'>
                         <input
                             type="radio"
                             name="endereco"
                             checked={selectedAddressId === endereco.id}
                             onChange={() => setSelectedAddressId(endereco.id)}
                         />
-                        {' '}
                         {endereco.nomeEndereco} - {endereco.logradouro}, {endereco.numero} - {' '}
                         {endereco.cidade}/{endereco.estado}
                     </label>
-                </div>
             ))}
+        </div>
 
-            <button type="button" onClick={() => setShowNewAddress(!showNewAddress)}>
+            <button type="button"  className='btn-outline' style={{ marginTop: 'var(--space-3)' }}onClick={() => setShowNewAddress(!showNewAddress)}>
                 {showNewAddress ? 'Cancelar' : 'Adicionar novo endereço'}
             </button>
 
             {showNewAddress && (
-                <form onSubmit={handleAddAddress}>
-                    <div>
+                <form onSubmit={handleAddAddress} style={{ marginTop: 'var(--space-4)' }}>
                         <label>Nome do endereço (ex: Casa, Trabalho):</label>
                         <input
                             type="text"
@@ -188,8 +189,7 @@ function Checkout() {
                             onChange={(e) => setNomeEndereco(e.target.value)}
                             required
                         />
-                    </div>
-                    <div>
+
                         <label>Tipo de residência:</label>
                         <input
                             type="text"
@@ -197,8 +197,7 @@ function Checkout() {
                             onChange={(e) => setTipoResidencia(e.target.value)}
                             required
                         />
-                    </div>
-                    <div>
+
                         <label>Tipo de logradouro:</label>
                         <input
                             type="text"
@@ -206,8 +205,7 @@ function Checkout() {
                             onChange={(e) => setTipoLogradouro(e.target.value)}
                             required
                         />
-                    </div>
-                    <div>
+
                         <label>Logradouro:</label>
                         <input
                             type="text"
@@ -215,8 +213,7 @@ function Checkout() {
                             onChange={(e) => setLogradouro(e.target.value)}
                             required
                         />
-                    </div>
-                    <div>
+
                         <label>Número:</label>
                         <input
                             type="text"
@@ -224,8 +221,7 @@ function Checkout() {
                             onChange={(e) => setNumero(e.target.value)}
                             required
                         />
-                    </div>
-                    <div>
+
                         <label>Bairro:</label>
                         <input
                             type="text"
@@ -233,8 +229,7 @@ function Checkout() {
                             onChange={(e) => setBairro(e.target.value)}
                             required
                         />
-                    </div>
-                    <div>
+
                         <label>CEP:</label>
                         <input
                             type="text"
@@ -242,8 +237,7 @@ function Checkout() {
                             onChange={(e) => setCep(e.target.value)}
                             required
                         />
-                    </div>
-                    <div>
+
                         <label>Cidade:</label>
                         <input
                             type="text"
@@ -251,8 +245,7 @@ function Checkout() {
                             onChange={(e) => setCidade(e.target.value)}
                             required
                         />
-                    </div>
-                    <div>
+
                         <label>Estado:</label>
                         <input
                             type="text"
@@ -260,8 +253,7 @@ function Checkout() {
                             onChange={(e) => setEstado(e.target.value)}
                             required
                         />
-                    </div>
-                    <div>
+
                         <label>País:</label>
                         <input
                             type="text"
@@ -269,33 +261,35 @@ function Checkout() {
                             onChange={(e) => setPais(e.target.value)}
                             required
                         />
-                    </div>
-                        <button type="submit">Salvar endereço</button>
-                        </form>
-            )}
-                
-                    <hr />
 
+                        <button type="submit">Salvar endereço</button>
+                </form>
+            )}
+        </div>
+
+                <div className='card' style={{ marginBottom: 'var(--space-5)' }}>
                     <h3>Cupons</h3>
 
                     {availableCupons.length === 0 && <p>Você não tem cupons disponíveis</p>}
 
+                <div className='stack'>
                     {availableCupons.map((cupom) => (
-                    <div key={cupom.id}>
-                        <label>
+                        <label key={cupom.id} className='row'>
                             <input
                                 type = "checkbox"
                                 checked = {selectedCuponsId.includes(cupom.id)}
                                 onChange = {() => toggleCupomSelected(cupom.id)}
                             />
-                            {' '}
-                        Cupom de {cupom.tipo} - R$ {cupom.valor.toFixed(2)}
+
+                        Cupom {cupom.tipo} - R$ {cupom.valor.toFixed(2)}
                         </label>
-                    </div>
                     ))}
+                </div>
 
                     <button
                         type = "button"
+                        className='btn-outline'
+                        style={{ marginTop: 'var(--space-3)' }}
                         onClick={() =>
                             addTestCupom(loggedInCustomer!.id, {
                                 id: crypto.randomUUID(),
@@ -308,86 +302,88 @@ function Checkout() {
                         >
                             (Teste) Gerar cupom promocional de R$ 15,00
                         </button>
+                    </div>
 
-                        <hr />
-
+                        <div className='card' style={{ marginBottom: 'var(--space-5)' }}>
                         <h3>Cartões de crédito</h3>
 
                         {loggedInCustomer.cartoes.length === 0 && <p>Nenhum cartão cadastrado.</p>}
 
-                        {loggedInCustomer.cartoes.map((cartao) =>
-                            <div key={cartao.id}>
-                                <label>
+                        <div className='stack'>
+                        {loggedInCustomer.cartoes.map((cartao) => (
+                            <div key={cartao.id} className='row'>
+                                <label className='row' style={{ marginBottom: 0 }}>
                                     <input
                                         type = "checkbox"
                                         checked = {selectedCardId.includes(cartao.id)}
                                         onChange={() => toggleCardSelected(cartao.id)}
                                     />
-                                    {' '}
+  
                                     {cartao.bandeira} terminado em {cartao.numero.slice(-4)}
                                 </label>
+
                                 {selectedCardId.includes(cartao.id) && (
                                     <input
                                         type = "number"
                                         placeholder = "Valor a pagar neste cartão"
                                         value = {cardValues[cartao.id] ?? ''}
+                                        style={{ maxWidth: 200, marginBottom: 0 }}
                                         onChange={(e) =>
                                             setCardValues((prev) => ({ ...prev, [cartao.id]: e.target.value}))
                                         }
                                     />
                                 )}
+                                    </div>
+                                ))}
                                 </div>
-                        )}
 
-                        <button type="button" onClick={() => setShowNewCard(!showNewCard)}>
+
+                        <button type="button"  style={{ marginTop: 'var(--space-3)' }} onClick={() => setShowNewCard(!showNewCard)}>
                             {showNewCard ? 'Cancelar' : 'Adicionar novo cartão'}
                         </button>
 
                         {showNewCard && (
-                            <form onSubmit={handleAddCard}>
-                                <div>
+                            <form onSubmit={handleAddCard} style={{ marginTop: 'var(--space-4)' }}>
+
                                     <label>Número do cartão:</label>
                                     <input value={numeroCartao} onChange={(e) =>
                                         setNumeroCartao(e.target.value)} required />
-                                </div>
-                                <div>
+
                                     <label>Nome impresso no cartão:</label>
                                     <input value={nomeTitular} onChange={(e) =>
                                         setNomeTitular(e.target.value)} required />
-                                </div>
-                                <div>
+
                                     <label>Bandeira:</label>
                                     <input value={bandeira} onChange={(e) =>
                                         setBandeira(e.target.value)} required />
-                                </div>
-                                <div>
+
                                     <label>Validade:</label>
                                     <input value={validade} onChange={(e) =>
                                         setValidade(e.target.value)} required />
-                                </div>
-                                <div>
+
                                     <label>CVV:</label>
                                     <input value={cvv} onChange={(e) =>
                                         setCvv(e.target.value)} required />
-                                </div>
+
                                 <button type="submit">Salvar cartão</button>
                             </form>
                         )}
+                        </div>
 
-                            <hr />
-
+                            <div className='card'>
                             <h3>Resumo do pagamento</h3>
-                            <p>Total do pedido: R$ {total.toFixed(2)}</p>
-                            <p>Total em cupons: R$ {totalCupons.toFixed(2)}</p>
-                            <p>Restante a pagar no cartão: R$ {remaining.toFixed(2)}</p>
+                            <p>Total do pedido: <span className='price'> R$ {total.toFixed(2)}</span></p>
+                            <p>Total em cupons: <span className='price'>R$ {totalCupons.toFixed(2)}</span></p>
+                            <p>Restante a pagar no cartão: <span className='price'>R$ {remaining.toFixed(2)}</span></p>
 
 
-                            {paymentError && <p style={{ color: 'red' }}> {paymentError}</p>}
-                            {paymentConfirmed && <p style={{ color: 'green' }}> Pagamento validado com sucesso!</p>}
+                            {paymentError && <p className='error-text'> {paymentError}</p>}
+                            {paymentConfirmed && <p className='success-text'> Pagamento validado com sucesso!</p>}
 
                             <button type="button" onClick={handleConfirmPayment} disabled={!selectedAddressId}>
                                 Confirmar Pagamento
                             </button>
+                            </div>
         </div>
         
     )

@@ -1,111 +1,310 @@
+/*paleta, tipografia, espaçamento*/
+
 :root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+  --color-ink: #1c1410;
+  --color-parchment: #f6efe2;
+  --color-parchment-soft: #fbf8f2;
+  --color-wine: #4a1029;
+  --color-wine-dark: #33091d;
+  --color-gold: #b8862e;
+  --color-gold-soft: #e4c07a;
+  --color-rose: #a6555a;
+  --color-line: #e3d9c6;
+  --color-danger: #a3312a;
+  --color-success: #3c6e47;
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
 
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
-  color-scheme: light dark;
-  color: var(--text);
-  background: var(--bg);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
 
-  @media (max-width: 1024px) {
-    font-size: 16px;
-  }
+  --radius: 8px;
+  --radius-sm: 4px
+  --shadow-card: 0 1px 2px rgba(28, 20, 16, 0.60), 0 8px 24px rgba(28, 20, 16, 0.60);
+
+  color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
-  }
+/*reset e base*/
 
-  #social .button-icon {
-    filter: invert(1) brightness(2);
-  }
-}
-
-#root {
-  width: 1126px;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
+* {
   box-sizing: border-box;
 }
 
-body {
+html, body {
   margin: 0;
+  padding: 0;
 }
 
-h1,
-h2 {
-  font-family: var(--heading);
-  font-weight: 500;
-  color: var(--text-h);
+body {
+  background: var(--color-parchment);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+#root {
+  min-height: 100vsh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* tipografia */
+
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  color: var(--color-wine);
+  font-weight: 600;
+  line-height: 1.15;
+  margin: 0 0 var(--space-3);
 }
 
 h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
-  }
-}
-h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
-  }
-}
-p {
-  margin: 0;
+  font-size: clamp(2rem, 1.6rem + 1.6vw, 3rem);
+  font-weight: 700;
 }
 
-code,
-.counter {
-  font-family: var(--mono);
-  display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
+h2{ 
+  font-family: clamp(1.5rem, 1.3rem + 0.8vw, 2rem);
 }
 
-code {
-  font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
+h3{
+  font-size: 1.25rem;
+}
+
+h4{
+  font-size: 1.05rem;
+}
+
+p{
+  margin: 0 0 var(--space-3);
+}
+
+
+a{
+  color: var(--color-rose);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+hr {
+  border: none;
+  border-top: 1px solid var(--color-line);
+  margin: var(--space-5) 0;
+}
+
+ul{
+  padding-left: var(--space-5);
+}
+
+/* estilo base pros inputs dos forms */
+
+label {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--color-wine);
+  margin-bottom: var(--space-1);
+}
+
+input, select, textarea {
+  font-family: var(--font-body);
+  font-size: 1rem;
+  color: var(--color-ink);
+  background: white;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2);
+  width: 100%;
+  max-width: 360px;
+  margin-bottom: var(--space-3);
+  transition: border-color 0.15s ease;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--color-gold);
+  box-shadow: 0 0 0 3px rgb(184, 134, 46, 0.18);
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  width: auto;
+  max-width: none;
+  margin: 0 var(--space-2) 0 0;
+  vertical-align: middle;
+}
+
+form{
+  max-width: 420px;
+}
+
+/* botoes */
+
+button{
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: white;
+  background: var(--color-wine);
+  border: 1px solid var(--color-wine);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-4);
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.1s ease;
+}
+
+button:hover {
+  background: var(--color-wine-dark);
+}
+
+button:active {
+  transform: translateY(1px);
+}
+
+button:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+
+button:disabled {
+  background: var(--color-line);
+  border-color: var(--color-line);
+  color: #8c8071;
+  cursor: not-allowed;
+}
+
+button.btn-outline {
+  background: transparent;
+  color: var(--color-wine);
+}
+
+button.btn-outline:hover {
+  background: rgba(74, 16, 41, 0.06);
+}
+
+/* layout utilitario */
+
+.page {
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-5);
+  flex: 1;
+}
+
+.card {
+  background: var(--color-parchment-soft);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-5);
+}
+
+.grid {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.grid-products {
+  grid-template-columns: repeat(auto-fill, minmax(220px, ifr));
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* utilitarios especificos */
+
+.price {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  color: var(--color-wine);
+}
+
+.status-badge {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04rem;
+  padding: 2px var(--space-2);
+  border-radius: 999px;
+  background: rgba(74, 16, 41, 0.08);
+  color: var(--color-wine);
+}
+
+.error-text {
+  color: var(--color-danger);
+  font-size: 0.09rem;
+}
+
+.success-text {
+  color: var(--color-success);
+  font-size: 0.09rem;
+}
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-gold);
+}
+
+/* estilos usados pro adm */
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--color-parchment-soft);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+ 
+.admin-table th,
+.admin-table td {
+  text-align: left;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-line);
+}
+ 
+.admin-table th {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-wine);
+  background: rgba(74, 16, 41, 0.04);
+}
+ 
+.admin-table tr:last-child td {
+  border-bottom: none;
+}
+ 
+.admin-table tr:hover td {
+  background: rgba(184, 134, 46, 0.05);
 }

@@ -2,14 +2,16 @@ import { useState } from 'react'
 import { generateBotResponse } from '../../models/ChatbotModel'
 import { products } from '../../models/ProductsData'
 import type { ChatMessage } from '../../models/ChatbotModel'
+import AstarteMark from './AstarteMark'
+import './Chatbot.css'
 
 function Chatbot() {
-    const [isOpen, setIsopen] = useState(false)
+    const [isOpen, setIsOpen] = useState(false)
     const [mensagens, setMensagens] = useState<ChatMessage[]>([
         {
-           id: crypto.randomUUID(),
-           autor: 'bot',
-           texto: 'Olá! Sou a assistente virtual da Astarte Beauty. Como posso te ajudar hoje?',
+            id: crypto.randomUUID(),
+            autor: 'bot',
+            texto: 'Olá! Sou a assistente virtual da Astarte Beauty. Como posso te ajudar hoje?',
         },
     ])
 
@@ -40,27 +42,34 @@ function Chatbot() {
 
     if (!isOpen) {
         return (
-            <button onClick={() => setIsopen(true)} style={{ position: 'fixed', bottom: 20, right: 20}}>Falar com a assistente</button>
+            <button className="chatbot-toggle" onClick={() => setIsOpen(true)}>
+                <AstarteMark size={18} color="white" />
+            </button>
         )
     }
 
     return (
-        <div style={{ position: 'fixed', bottom: 20, right: 20, width: 300, border: '1px solid #ccc', backgroundColor: 'white', padding: 10}}>
-            <div>
-                <strong>Assistente Astarte</strong>
-                <button onClick={() => setIsopen(false)} style={{float : 'right'}}>Fechar</button>
+        <div className="chatbot-window">
+            <div className="chatbot-window__header">
+                <div className="row" style={{ gap: 'var(--space-2)' }}>
+                    <AstarteMark size={16} color="var(--color-gold)" />
+                    <strong>Assistente Astarte</strong>
+                </div>
+                <button className="chatbot-window__close" onClick={() => setIsOpen(false)}>×</button>
             </div>
 
-            <div style={{ maxHeight: 250, overflowY: 'auto', margin: '10px 0'}}>
+            <div className="chatbot-window__messages">
                 {mensagens.map((mensagem) => (
-                    <p key={mensagem.id}>
-                        <strong>{mensagem.autor === 'bot' ? 'Assistente: ' : 'Você: '}</strong>
+                    <p key={mensagem.id}
+                        className={
+                            mensagem.autor === 'bot' ? 'chatbot-bubble chatbot-bubble--bot' : 'chatbot-bubble chatbot-bubble--user'}
+                    >
                         {mensagem.texto}
                     </p>
                 ))}
             </div>
 
-            <form onSubmit={handleSend}>
+            <form onSubmit={handleSend} className="chatbot-window__form">
                 <input value={textoInput} onChange={(e) => setTextoInput(e.target.value)} placeholder="Digite o que quiser..."></input>
                 <button type="submit">Enviar</button>
             </form>

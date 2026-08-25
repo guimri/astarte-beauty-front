@@ -76,59 +76,69 @@ function AdminAnalytics() {
     return (
         <div>
             <h3>Análise de vendas</h3>
-            
-            <form onSubmit={handleFilter}>
-                <label>
-                    Data Início:
-                    <input type="date" value={dataInicio} onChange={(e) => setDataInicio(e.target.value)} />
-                </label>
-                {' '}
-                <label>
-                    Data Fim:
-                    <input type="date" value={dataFim} onChange={(e) => setDataFim(e.target.value)} />
-                </label>
-                {' '}
-                <button type="submit">Filtrar</button>
-            </form>
 
-            {erro && <p style={{ color: 'red' }} >{erro}</p>}
 
-            <div>
-                <p>Categorias:</p>
-                {SelectedCategories.length === 0 && <p>Nenhuma venda registrada ainda.</p>}
-                {AvailableCategories.map((categoria) => (
-                    <label key={categoria} style={{ marginRight: 10 }}>
-                        <input
-                            type="checkbox"
-                            checked={SelectedCategories.includes(categoria)}
-                            onChange={() => toggleCategory(categoria)} />
-                            {' '}
-                            {categoria}
-                    </label>
-                ))}
+            <div className="card" style={{ marginBottom: 'var(--space-5)' }}>
+                <form onSubmit={handleFilter} className="row" style={{ flexWrap: 'wrap' }}>
+                    <div>
+                        <label>Data Início:</label>
+                        <input type="date" style={{ marginBottom: 0 }} value={dataInicio} onChange={(e) => setDataInicio(e.target.value)} />
+                    </div>
+                    <div>
+                        <label>Data Fim:</label>
+                        <input type="date" style={{ marginBottom: 0 }} value={dataFim} onChange={(e) => setDataFim(e.target.value)} />
+                    </div>
+                    <button type="submit" style={{ alignSelf: 'flex-end' }}>Filtrar</button>
+                </form>
+
+                {erro && <p style={{ color: 'red' }} >{erro}</p>}
+
+                <div style={{ marginTop: 'var(--space-4)' }}>
+                    <p style={{ marginBottom: 'var(--space-2)' }}>Categorias:</p>
+                    {AvailableCategories.length === 0 && <p>Nenhuma venda registrada ainda.</p>}
+
+                    <div className="row" style={{ flexWrap: 'wrap' }}>
+                        {AvailableCategories.map((categoria) => (
+                            <label key={categoria} className="row" style={{ marginBottom: 0, width: 'auto' }}>
+                                <input
+                                    type="checkbox"
+                                    checked={SelectedCategories.includes(categoria)}
+                                    onChange={() => toggleCategory(categoria)} />
+                                {categoria}
+                            </label>
+                        ))}
+                    </div>
+                </div>
+
             </div>
 
-            {dados.length > 0 && ( 
-                <>
-                <ResponsiveContainer width="100%" height={350}>
-                    <LineChart data={dados}>
-                        <CartesianGrid strokeDasharray=" 3 3" />
-                        <XAxis dataKey="mesAnoLabel" />
-                        <YAxis tickFormatter={(valor) => formatCurrencyBRL(Number(valor))} width={110} />
-                        <Tooltip formatter={(valor) => formatCurrencyBRL(Number(valor))} />
-                        <Legend />
-                        {SelectedCategories.map((categoria, index) => (
-                            <Line
-                            key={categoria}
-                            type="monotone"
-                            dataKey={categoria}
-                            stroke={LINE_COLORS[index % LINE_COLORS.length]} />
-                        ))}
-                    </LineChart>
-                </ResponsiveContainer>
 
-                <button onClick={handleExport}>Exportar dados (CSV)</button>
-                </>
+            {dados.length > 0 && (
+                <div className="card">
+                    <ResponsiveContainer width="100%" height={350}>
+                        <LineChart data={dados}>
+                            <CartesianGrid strokeDasharray="3 3" stroke="var(--color-line)" />
+                            <XAxis dataKey="mesAnoLabel" stroke="var(--color-ink)" />
+                            <YAxis
+                                tickFormatter={(valor) => formatCurrencyBRL(Number(valor))}
+                                width={110}
+                                stroke="var(--color-ink)"
+                            />
+                            <Tooltip formatter={(valor) => formatCurrencyBRL(Number(valor))} />
+                            <Legend />
+                            {SelectedCategories.map((categoria, index) => (
+                                <Line
+                                    key={categoria}
+                                    type="monotone"
+                                    dataKey={categoria}
+                                    stroke={LINE_COLORS[index % LINE_COLORS.length]}
+                                    strokeWidth={2} />
+                            ))}
+                        </LineChart>
+                    </ResponsiveContainer>
+
+                    <button onClick={handleExport} className="btn-outline" style={{ marginTop: 'var(--space-4)' }}>Exportar dados (CSV)</button>
+                </div>
             )}
 
             {dados.length === 0 && SelectedCategories.length > 0 && (
