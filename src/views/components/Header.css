@@ -1,13 +1,14 @@
 .site-header {
-  background: var(--color-wine);
-  border-bottom: 3px solid var(--color-gold);
   position: sticky;
   top: 0;
   z-index: 10;
+  background: rgba(251, 250, 246, 0.85);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .site-header__bar {
-  max-width: 1080px;
+  max-width: 1120px;
   margin: 0 auto;
   padding: var(--space-3) var(--space-5);
   display: flex;
@@ -16,19 +17,16 @@
 }
 
 .site-header__brand {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
   font-family: var(--font-display);
-  font-size: 1.15rem;
-  font-weight: 600;
-  color: white;
+  font-size: 1.4rem;
+  font-weight: 500;
+  color: var(--color-foreground);
   white-space: nowrap;
 }
 
 .site-header__brand:hover {
   text-decoration: none;
-  color: var(--color-gold-soft);
+  color: var(--color-wine);
 }
 
 .site-header__nav {
@@ -39,48 +37,47 @@
 }
 
 .site-header__nav a {
-  color: var(--color-parchment);
-  font-size: 0.9rem;
+  color: var(--color-muted-foreground);
+  font-size: 0.7rem;
   font-weight: 500;
-  opacity: 0.85;
 }
 
 .site-header__nav a:hover {
-  opacity: 1;
   text-decoration: none;
-  color: var(--color-gold-soft);
+  color: var(--color-wine);
 }
 
 .site-header__nav a.active {
-  opacity: 1;
-  color: var(--color-gold-soft);
-  border-bottom: 2px solid var(--color-gold);
-  padding-bottom: 2px;
+  color: var(--color-wine);
 }
 
-.site-header__account {
+.site-header__actions {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  font-size: 0.85rem;
-  color: var(--color-parchment);
-  white-space: nowrap;
+  gap: var(--space-1);
 }
 
-.site-header__account .btn-outline {
+.site-header__icon-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-foreground);
+}
+
+.site-header__badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 3px;
+  border-radius: 999px;
+  background: var(--color-wine);
   color: white;
-  border-color: rgba(255, 255, 255, 0.4);
-  padding: 4px var(--space-3);
-  font-size: 0.8rem;
-}
-
-.site-header__account .btn-outline:hover {
-  background: rgba(255, 255, 255, 0.1);
-}
-
-.site-header__login {
-  color: white;
-  font-weight: 600;
+  font-size: 0.65rem;
+  line-height: 16px;
+  text-align: center;
 }
 
 @media (max-width: 720px) {
@@ -89,7 +86,7 @@
     gap: var(--space-3);
   }
 
-  .site-header__nav {
+.site-header__nav {
     order: 3;
     width: 100%;
     gap: var(--space-4);

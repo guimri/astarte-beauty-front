@@ -95,3 +95,24 @@ export function applyAdminStatusChange (
         return permitido ? { ...order, status: novoStatus} : order
     })
 }
+
+export function getStatusTone(status: OrderStatus): 'muted' | 'teal' | 'amber' | 'gold' | 'danger' {
+    if (status === 'CANCELADO' || status === 'TROCA NEGADA') {
+        return 'danger'
+    }
+    if (status === 'EM TRÂNSITO' || status === 'ITEM ENVIADO') {
+        return 'amber'
+    }
+    if (
+        status === 'TROCA SOLICITADA' ||
+        status === 'TROCA ACEITA' ||
+        status === 'ITEM RECEBIDO' ||
+        status === 'TROCA PROCESSADA'
+    ) {
+        return 'gold'
+    }
+    if (status === 'PAGAMENTO REALIZADO' || status === 'ENTREGUE') {
+        return 'teal'
+    }
+    return 'muted'
+}

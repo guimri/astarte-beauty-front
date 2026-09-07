@@ -10,6 +10,7 @@ import {
     Legend,
 } from 'recharts'
 import { useApp } from '../../controllers/AppController'
+import { products } from '../../models/ProductsData'
 import {
     getAvailableCategories,
     buildMonthlySalesByCategory,
@@ -19,7 +20,17 @@ import {
 const LINE_COLORS = ['#8884d8', '#82ca9d', '#ff7300', '#d84343', '#00b0b0']
 
 function AdminAnalytics() {
-    const { orders } = useApp()
+    const { orders, customers } = useApp()
+
+    const faturamento = orders.reduce((soma, order) => soma + order.total, 0)
+    const produtosAtivos = products.filter((product) => product.ativo).length
+
+    const kpis = [
+        { label: 'Faturamento', valor: formatCurrencyBRL(faturamento) },
+        { label: 'Pedidos', valor: String(orders.length) },
+        { label: 'Produtos ativos', valor: String(produtosAtivos) },
+        { label: 'Clientes', valor: String(customers.length) },
+    ]
 
     const AvailableCategories = getAvailableCategories(orders)
 
@@ -60,7 +71,7 @@ function AdminAnalytics() {
             ...SelectedCategories.map((categoria) => String(ponto[categoria] ?? 0)),
         ])
 
-        const conteudoCsv = [cabecalho, ...linhas].map((linha) => linha.join(';')).join('/n')
+        const conteudoCsv = [cabecalho, ...linhas].map((linha) => linha.join(';')).join('\n')
 
         const blob = new Blob([conteudoCsv], { type: 'text/csv;charset=utf-8;' })
         const url = URL.createObjectURL(blob)
@@ -75,10 +86,21 @@ function AdminAnalytics() {
 
     return (
         <div>
-            <h3>Análise de vendas</h3>
+            <p className="eyebrow tracking-luxe">Painel gerencial</p>
+            <h1>Análise de vendas</h1>
 
+            <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', marginTop: 'var(--space-6)' }}>
+                {kpis.map((kpi) => (
+                    <div key={kpi.label} className="card">
+                        <p className="eyebrow tracking-luxe">{kpi.label}</p>
+                        <p style={{ fontFamily: 'var(--font-display)', fontSize: '1.8rem', margin: 'var(--space-2) 0 0' }}>
+                            {kpi.valor}
+                        </p>
+                    </div>
+                ))}
+            </div>
 
-            <div className="card" style={{ marginBottom: 'var(--space-5)' }}>
+            <div className="card" style={{ marginTop: 'var(--space-6)', marginBottom: 'var(--space-5)' }}>
                 <form onSubmit={handleFilter} className="row" style={{ flexWrap: 'wrap' }}>
                     <div>
                         <label>Data Início:</label>
@@ -91,7 +113,7 @@ function AdminAnalytics() {
                     <button type="submit" style={{ alignSelf: 'flex-end' }}>Filtrar</button>
                 </form>
 
-                {erro && <p style={{ color: 'red' }} >{erro}</p>}
+                {erro && <p className="error-text">{erro}</p>}
 
                 <div style={{ marginTop: 'var(--space-4)' }}>
                     <p style={{ marginBottom: 'var(--space-2)' }}>Categorias:</p>
@@ -109,9 +131,7 @@ function AdminAnalytics() {
                         ))}
                     </div>
                 </div>
-
             </div>
-
 
             {dados.length > 0 && (
                 <div className="card">

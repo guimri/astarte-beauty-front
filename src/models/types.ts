@@ -56,6 +56,7 @@ export type Product = {
     preco: number
     estoque: number
     ativo: boolean
+    imagem?: string
 }
 
 export type CartItem = {

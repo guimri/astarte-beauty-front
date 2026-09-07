@@ -1,21 +1,25 @@
 /*paleta, tipografia, espaçamento*/
 
 :root {
-  --color-ink: #1c1410;
-  --color-parchment: #f6efe2;
-  --color-parchment-soft: #fbf8f2;
-  --color-wine: #4a1029;
-  --color-wine-dark: #33091d;
-  --color-gold: #b8862e;
-  --color-gold-soft: #e4c07a;
-  --color-rose: #a6555a;
-  --color-line: #e3d9c6;
+  --color-background: #fbfaf6;
+  --color-foreground: #1e212b;
+  --color-card: #ffffff;
+
+  --color-wine: #982649;
+  --color-gold: #e1ce7a;
+  --color-teal: #3c787e;
+  --color-amber: #99621e;
+  --color-ink: #1e212b;
+
+  --color-muted: #f1efe7;
+  --color-muted-foreground: #6b6f7d;
+  --color-border: #e5e1d5;
+
   --color-danger: #a3312a;
   --color-success: #3c6e47;
 
-  --font-display: 'Fraunces', Georgia, serif;
-  --font-body: 'Inter', system-ui, sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --font-display: 'Cormorant Garamond', Georgia, serif;
+  --font-body: 'Jost', system-ui, sans-serif;
 
   --space-1: 4px;
   --space-2: 8px;
@@ -25,9 +29,9 @@
   --space-6: 32px;
   --space-7: 48px;
 
-  --radius: 8px;
-  --radius-sm: 4px
-  --shadow-card: 0 1px 2px rgba(28, 20, 16, 0.60), 0 8px 24px rgba(28, 20, 16, 0.60);
+  --radius: 6px;
+  --radius-sm: 4px;
+  --shadow-soft: 0 1px 2px rgba(30, 33, 43, 0.06), 0 12px 32px -18px rgba(30, 33, 43, 0.3);
 
   color-scheme: light;
 }
@@ -44,8 +48,8 @@ html, body {
 }
 
 body {
-  background: var(--color-parchment);
-  color: var(--color-ink);
+  background: var(--color-background);
+  color: var(--color-foreground);
   font-family: var(--font-body);
   font-size: 16px;
   line-height: 1.55;
@@ -62,27 +66,28 @@ body {
 
 h1, h2, h3, h4 {
   font-family: var(--font-display);
-  color: var(--color-wine);
-  font-weight: 600;
+  font-weight: 300;
+  letter-spacing: -0.01em;
+  color: var(--color-foreground);
   line-height: 1.15;
   margin: 0 0 var(--space-3);
 }
 
 h1 {
-  font-size: clamp(2rem, 1.6rem + 1.6vw, 3rem);
-  font-weight: 700;
+  font-size: clamp(2.25rem, 1.8rem + 1.8vw, 3.4rem);
+  font-weight: 300;
 }
 
 h2{ 
-  font-family: clamp(1.5rem, 1.3rem + 0.8vw, 2rem);
+  font-size: clamp(1.6rem, 1.4rem + 0.8vw, 2.2rem);
 }
 
 h3{
-  font-size: 1.25rem;
+  font-size: 1.4rem;
 }
 
 h4{
-  font-size: 1.05rem;
+  font-size: 1.1rem;
 }
 
 p{
@@ -91,7 +96,7 @@ p{
 
 
 a{
-  color: var(--color-rose);
+  color: var(--color-wine);
   text-decoration: none;
 }
 
@@ -101,12 +106,24 @@ a:hover {
 
 hr {
   border: none;
-  border-top: 1px solid var(--color-line);
+  border-top: 1px solid var(--color-border);
   margin: var(--space-5) 0;
 }
 
 ul{
   padding-left: var(--space-5);
+}
+
+/* Rótulo */
+
+.tracking-luxe {
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+}
+
+.eyebrow {
+  font-size: 0.7rem;
+  color: var(--color-muted-foreground);
 }
 
 /* estilo base pros inputs dos forms */
@@ -115,18 +132,18 @@ label {
   display: block;
   font-size: 0.85rem;
   font-weight: 500;
-  color: var(--color-wine);
+  color: var(--color-foreground);
   margin-bottom: var(--space-1);
 }
 
 input, select, textarea {
   font-family: var(--font-body);
   font-size: 1rem;
-  color: var(--color-ink);
+  color: var(--color-foreground);
   background: white;
-  border: 1px solid var(--color-line);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
-  padding: var(--space-2);
+  padding: var(--space-2) var(--space-3);
   width: 100%;
   max-width: 360px;
   margin-bottom: var(--space-3);
@@ -137,8 +154,8 @@ input:focus,
 select:focus,
 textarea:focus {
   outline: none;
-  border-color: var(--color-gold);
-  box-shadow: 0 0 0 3px rgb(184, 134, 46, 0.18);
+  border-color: var(--color-wine);
+  box-shadow: 0 0 0 3px rgb(152, 38, 73, 0.12);
 }
 
 input[type='checkbox'],
@@ -157,8 +174,9 @@ form{
 
 button{
   font-family: var(--font-body);
-  font-size: 0.95rem;
-  font-weight: 600;
+  font-size: 0.85rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
   color: white;
   background: var(--color-wine);
   border: 1px solid var(--color-wine);
@@ -169,7 +187,7 @@ button{
 }
 
 button:hover {
-  background: var(--color-wine-dark);
+  background: #7c1e3b;
 }
 
 button:active {
@@ -182,9 +200,9 @@ button:focus-visible {
 }
 
 button:disabled {
-  background: var(--color-line);
-  border-color: var(--color-line);
-  color: #8c8071;
+  background: var(--color-border);
+  border-color: var(--color-border);
+  color: #9a9689;
   cursor: not-allowed;
 }
 
@@ -194,25 +212,45 @@ button.btn-outline {
 }
 
 button.btn-outline:hover {
-  background: rgba(74, 16, 41, 0.06);
+  background: rgba(152, 38, 73, 0.06);
+}
+
+button.btn-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--color-foreground);
+  padding: var(--space-2);
+}
+
+button.btn-ghost:hover {
+  background: var(--color-muted);
 }
 
 /* layout utilitario */
 
 .page {
   width: 100%;
-  max-width: 1080px;
+  max-width: 1120px;
   margin: 0 auto;
-  padding: var(--space-4) var(--space-5);
+  padding: var(--space-6) var(--space-5);
   flex: 1;
 }
 
 .card {
-  background: var(--color-parchment-soft);
-  border: 1px solid var(--color-line);
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius);
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--shadow-soft);
   padding: var(--space-5);
+}
+
+.hover-lift {
+  transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.4s ease;
+}
+
+.hover-lift:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-soft);
 }
 
 .grid {
@@ -221,7 +259,7 @@ button.btn-outline:hover {
 }
 
 .grid-products {
-  grid-template-columns: repeat(auto-fill, minmax(220px, ifr));
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
 }
 
 .stack {
@@ -239,39 +277,54 @@ button.btn-outline:hover {
 /* utilitarios especificos */
 
 .price {
-  font-family: var(--font-mono);
   font-weight: 500;
   color: var(--color-wine);
 }
 
 .status-badge {
   display: inline-block;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   text-transform: uppercase;
-  letter-spacing: 0.04rem;
+  letter-spacing: 0.08em;
   padding: 2px var(--space-2);
   border-radius: 999px;
-  background: rgba(74, 16, 41, 0.08);
+  background: rgba(152, 38, 73, 0.08);
   color: var(--color-wine);
+}
+
+.status-badge--muted {
+  background: var(--color-muted);
+  color: var(--color-muted-foreground);
+}
+
+.status-badge--teal {
+  background: rgba(60, 120, 126, 0.15);
+  color: var(--color-teal);
+}
+
+.status-badge--amber {
+  background: rgba(153, 98, 30, 0.15);
+  color: var(--color-amber);
+}
+
+.status-badge--gold {
+  background: rgba(225, 206, 122, 0.3);
+  color: #6b5a1a;
+}
+
+.status-badge--danger {
+  background: rgba(163, 49, 42, 0.1);
+  color: var(--color-danger);
 }
 
 .error-text {
   color: var(--color-danger);
-  font-size: 0.09rem;
+  font-size: 0.9rem;
 }
 
 .success-text {
   color: var(--color-success);
-  font-size: 0.09rem;
-}
-
-.eyebrow {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--color-gold);
+  font-size: 0.9rem;
 }
 
 /* estilos usados pro adm */
@@ -279,8 +332,8 @@ button.btn-outline:hover {
 .admin-table {
   width: 100%;
   border-collapse: collapse;
-  background: var(--color-parchment-soft);
-  border: 1px solid var(--color-line);
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius);
   overflow: hidden;
 }
@@ -289,16 +342,15 @@ button.btn-outline:hover {
 .admin-table td {
   text-align: left;
   padding: var(--space-3) var(--space-4);
-  border-bottom: 1px solid var(--color-line);
+  border-bottom: 1px solid var(--color-border);
 }
  
 .admin-table th {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--color-wine);
-  background: rgba(74, 16, 41, 0.04);
+  letter-spacing: 0.06em;
+  color: var(--color-muted-foreground);
+  background: var(--color-muted);
 }
  
 .admin-table tr:last-child td {
@@ -306,5 +358,20 @@ button.btn-outline:hover {
 }
  
 .admin-table tr:hover td {
-  background: rgba(184, 134, 46, 0.05);
+  background: rgba(152, 38, 73, 0.03);
+}
+
+/* login/cadastro */
+
+.auth-page {
+  max-width: 460px;
+}
+
+.auth-card {
+  margin: var(--space-6) 0 var(--space-5);
+}
+
+.auth-card form,
+.auth-card {
+  max-width: none;
 }

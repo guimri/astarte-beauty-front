@@ -1,17 +1,33 @@
 import { Link } from 'react-router-dom'
+import { useState } from 'react'
 import { useApp } from '../../controllers/AppController'
 
 function AdminCustomers() {
     const { customers } = useApp()
+    const [filtro, setFiltro] = useState('')
+
+    const lista = customers.filter((customer) =>
+        `${customer.nome} ${customer.email} ${customer.cpf}`
+            .toLowerCase()
+            .includes(filtro.toLowerCase())
+    )
 
     return (
         <div>
-            <h3>Gerenciar Clientes</h3>
+            <p className="eyebrow tracking-luxe">Cadastro de clientes</p>
+            <h1>Clientes</h1>
 
-            {customers.length === 0 && <p>Nenhum cliente cadastrado</p>}
-            
+            <input
+                value={filtro}
+                onChange={(e) => setFiltro(e.target.value)}
+                placeholder="Filtrar por nome, e-mail ou CPF"
+                style={{ maxWidth: 340, marginTop: 'var(--space-5)' }}
+            />
+
+            {customers.length === 0 && <p style={{ marginTop: 'var(--space-4)' }}>Nenhum cliente cadastrado</p>}
+
             {customers.length > 0 && (
-                <table className="admin-table">
+                <table className="admin-table" style={{ marginTop: 'var(--space-4)' }}>
                     <thead>
                         <tr>
                             <th>Nome</th>
@@ -21,12 +37,12 @@ function AdminCustomers() {
                         </tr>
                     </thead>
                     <tbody>
-                        {customers.map((customer) => (
+                        {lista.map((customer) => (
                             <tr key={customer.id}>
                                 <td>{customer.nome}</td>
                                 <td>{customer.email}</td>
                                 <td>
-                                    <span className="status-badge">
+                                    <span className={customer.ativo ? 'status-badge status-badge--teal' : 'status-badge status-badge--muted'}>
                                         {customer.ativo ? 'Ativo' : 'Inativo'}
                                     </span>
                                 </td>
@@ -35,6 +51,14 @@ function AdminCustomers() {
                                 </td>
                             </tr>
                         ))}
+
+                        {lista.length === 0 && (
+                            <tr>
+                                <td colSpan={4} style={{ color: 'var(--color-muted-foreground)' }}>
+                                    Nenhum cliente encontrado para "{filtro}".
+                                </td>
+                            </tr>
+                        )}
                     </tbody>
                 </table>
             )}

@@ -1,7 +1,9 @@
 function AdminExchanges() {
     return (
         <div>
-            <h3>Gerenciar Trocas</h3>
+            <p className="eyebrow tracking-luxe">Pós-venda</p>
+            <h1>Trocas</h1>
+            <p style={{ color: 'var(--color-muted-foreground)' }}>Em desenvolvimento.</p>
         </div>
     )
 }

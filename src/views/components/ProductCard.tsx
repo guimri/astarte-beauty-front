@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { useApp } from '../../controllers/AppController'
+import AstarteMark from './AstarteMark'
 import type { Product } from '../../models/types'
 import './ProductCard.css'
 
@@ -9,21 +9,30 @@ type ProductCardProps = {
 
 function ProductCard({ product }: ProductCardProps) {
 
-    const { addToCart } = useApp()
-
     return (
-        <article className='product-card'>
-            <Link to={`/produtos/${product.id}`} className='product-card__link'>
-                <span className='eyebrow'>{product.categoria}</span>
-                <h3>{product.nome}</h3>
-            </Link>
+        <Link to={`/produtos/${product.id}`} className="product-card" aria-label={product.nome}>
+      <div className="product-card__image-wrap">
+        {product.imagem ? (
+          <img src={product.imagem} alt={product.nome} loading="lazy" className="product-card__image" />
+        ) : (
+          <div className="product-card__placeholder">
+            <AstarteMark size={28} color="var(--color-border)" />
+          </div>
+        )}
 
-            <div className='product_card__footer'>
-                <span className='price'>R$ {product.preco.toFixed(2)}</span>
-                <button onClick={() => addToCart(product, 1)}>Adicionar</button>
-            </div>
-        </article>
-    )
+        {product.estoque === 0 && (
+          <span className="product-card__badge tracking-luxe">Esgotado</span>
+        )}
+      </div>
+
+      <div className="product-card__info">
+        <p className="eyebrow tracking-luxe">{product.marca}</p>
+        <h3 className="product-card__name">{product.nome}</h3>
+        <p className="product-card__category">{product.categoria}</p>
+        <p className="price">R$ {product.preco.toFixed(2)}</p>
+      </div>
+    </Link>
+  )
 }
 
 export default ProductCard

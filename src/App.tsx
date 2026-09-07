@@ -1,5 +1,6 @@
 import { Routes, Route } from 'react-router-dom'
 import Header from './views/components/Header'
+import Footer from './views/components/Footer'
 import Chatbot from './views/components/Chatbot'
 import Home from './pages/Home'
 import Products from './pages/Products'
@@ -44,6 +45,7 @@ function App() {
           <Route path="analise" element={<AdminAnalytics />} />
         </Route>
       </Routes>
+      <Footer />
       <Chatbot />
     </div>
   )

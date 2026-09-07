@@ -1,18 +1,66 @@
 .product-card {
-  background: var(--color-parchment-soft);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius);
-  padding: var(--space-4);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: var(--space-4);
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  display: block;
+  color: inherit;
 }
 
 .product-card:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-card);
+  text-decoration: none;
+}
+
+.product-card__image-wrap {
+  position: relative;
+  overflow: hidden;
+  background: var(--color-muted);
+  aspect-ratio: 4 / 5;
+}
+
+.product-card__image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.7s ease;
+}
+
+.product-card:hover .product-card__image {
+  transform: scale(1.05);
+}
+
+.product-card__placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.product-card__badge {
+  position: absolute;
+  top: var(--space-3);
+  left: var(--space-3);
+  background: var(--color-ink);
+  color: var(--color-background);
+  font-size: 0.65rem;
+  padding: 4px var(--space-2);
+}
+
+.product-card__info {
+  padding-top: var(--space-3);
+}
+
+.product-card__name {
+  font-size: 1.15rem;
+  font-weight: 400;
+  margin: var(--space-1) 0 0;
+}
+
+.product-card:hover .product-card__name {
+  color: var(--color-wine);
+}
+
+.product-card__category {
+  font-size: 0.85rem;
+  color: var(--color-muted-foreground);
+  margin: var(--space-1) 0;
 }
 
 .product-card__link {

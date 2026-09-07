@@ -40,7 +40,8 @@ function AdminCustomerDetail() {
 
     return (
         <div>
-            <h3>Editar Cliente</h3>
+            <p className="eyebrow tracking-luxe">Cadastro de clientes</p>
+            <h1>Editar cliente</h1>
 
             <form onSubmit={handleSave} className="card">
                 <label>Nome:</label>

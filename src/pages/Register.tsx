@@ -2,8 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useApp } from '../controllers/AppController.tsx'
 import { maskPhone, maskCPF } from '../utils/masks.ts'
-
-
+import '../index.css'
 
 function Register() {
     const { addCustomer } = useApp()
@@ -39,10 +38,10 @@ function Register() {
     }
 
     return (
-        <div className='page'>
-            <h2>Cadastro de Cliente</h2>
-
-            <form onSubmit={handleSubmit} className='card'>
+        <div className="page auth-page">
+            <p className="eyebrow tracking-luxe" style={{ textAlign: 'center' }}>Astarte</p>
+            <h1 style={{ textAlign: 'center' }}>Criar conta</h1>
+            <form onSubmit={handleSubmit} className="card auth-card">
                 <div>
                     <label>Nome:</label>
                     <input placeholder="Insira seu nome" value={nome} onChange={(e) => setNome(e.target.value)} required />
