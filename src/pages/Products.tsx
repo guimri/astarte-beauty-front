@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import ProductCard from '../views/components/ProductCard'
-import { products } from '../models/ProductsData'
+import { useApp } from '../controllers/AppController'
 
 const CATEGORIAS = ['Maquiagem', 'Skincare', 'Haircare', 'Perfumes']
 
 function Products() {
+    const { products } = useApp()
     const [searchParams, setSearchParams] = useSearchParams()
     const categoriaAtiva = searchParams.get('categoria') ?? ''
 

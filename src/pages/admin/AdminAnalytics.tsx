@@ -10,7 +10,6 @@ import {
     Legend,
 } from 'recharts'
 import { useApp } from '../../controllers/AppController'
-import { products } from '../../models/ProductsData'
 import {
     getAvailableCategories,
     buildMonthlySalesByCategory,
@@ -20,7 +19,7 @@ import {
 const LINE_COLORS = ['#8884d8', '#82ca9d', '#ff7300', '#d84343', '#00b0b0']
 
 function AdminAnalytics() {
-    const { orders, customers } = useApp()
+    const { orders, customers, products } = useApp()
 
     const faturamento = orders.reduce((soma, order) => soma + order.total, 0)
     const produtosAtivos = products.filter((product) => product.ativo).length

@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import ProductCard from '../views/components/ProductCard'
 import AstarteMark from '../views/components/AstarteMark'
-import { products } from '../models/ProductsData'
+import { useApp } from '../controllers/AppController'
 import '../views/components/Home.css'
 
 const CATEGORIAS = ['Maquiagem', 'Skincare', 'Haircare', 'Perfumes']
@@ -13,6 +13,7 @@ const DIFERENCIAIS = [
 ]
 
 function Home() {
+    const { products } = useApp()
     const destaques = products.filter((product) => product.ativo).slice(0, 8)
 
     return (

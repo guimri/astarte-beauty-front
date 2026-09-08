@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { generateBotResponse } from '../../models/ChatbotModel'
-import { products } from '../../models/ProductsData'
+import { useApp } from '../../controllers/AppController'
 import type { ChatMessage } from '../../models/ChatbotModel'
 import AstarteMark from './AstarteMark'
 import './Chatbot.css'
 
 function Chatbot() {
+    const { products } = useApp()
     const [isOpen, setIsOpen] = useState(false)
     const [mensagens, setMensagens] = useState<ChatMessage[]>([
         {

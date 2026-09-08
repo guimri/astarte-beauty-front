@@ -74,7 +74,6 @@ export const ADMIN_STATUS_TRANSITIONS: Partial<Record<OrderStatus, OrderStatus[]
     'EM TRÂNSITO': ['ENTREGUE'],
     'TROCA SOLICITADA': ['TROCA ACEITA', 'TROCA NEGADA'],
     'ITEM ENVIADO': ['ITEM RECEBIDO'],
-    'ITEM RECEBIDO': ['TROCA PROCESSADA']
 }
 
 export function getAllowedNextStatus (status: OrderStatus): OrderStatus[] {

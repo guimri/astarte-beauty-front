@@ -1,14 +1,13 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Minus, Plus } from 'lucide-react'
-import { products } from '../models/ProductsData'
 import { useApp } from '../controllers/AppController'
 import AstarteMark from '../views/components/AstarteMark'
 import '../views/components/ProductsDetail.css'
 
 function ProductsDetail() {
   const { id } = useParams()
-  const { addToCart } = useApp()
+  const { addToCart, products } = useApp()
   const navigate = useNavigate()
   const [quantidade, setQuantidade] = useState(1)
 
