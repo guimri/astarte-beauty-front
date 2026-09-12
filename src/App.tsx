@@ -1,50 +1,90 @@
-import { Routes, Route } from 'react-router-dom'
+import { Route, Routes } from 'react-router-dom'
+import { AppWatchers } from './controllers/AppWatchers'
 import Header from './views/components/Header'
 import Footer from './views/components/Footer'
 import Chatbot from './views/components/Chatbot'
-import Home from './pages/Home'
-import Products from './pages/Products'
-import ProductsDetail from './pages/ProductsDetail'
-import Cart from './pages/Cart'
-import Account from './pages/Account'
-import Checkout from './pages/Checkout'
-import Login from './pages/Login'
-import Register from './pages/Register'
-import Orders from './pages/Orders'
-import AdminLayout from './pages/admin/AdminLayout'
-import AdminProducts from './pages/admin/AdminProducts'
-import AdminCustomers from './pages/admin/AdminCustomers'
-import AdminCustomerDetail from './pages/admin/AdminCustomerDetail'
-import AdminStock from './pages/admin/AdminStock'
-import AdminSales from './pages/admin/AdminSales'
-import AdminExchanges from './pages/admin/AdminExchanges'
-import AdminAnalytics from './pages/admin/AdminAnalytics'
-
+import ProtectedRoute from './views/components/ProtectedRoute'
+import Home from './views/pages/Home'
+import Products from './views/pages/Products'
+import ProductDetail from './views/pages/ProductDetail'
+import Cart from './views/pages/Cart'
+import Checkout from './views/pages/Checkout'
+import Account from './views/pages/Account'
+import Login from './views/pages/Login'
+import Register from './views/pages/Register'
+import Orders from './views/pages/Orders'
+import AdminLayout from './views/pages/admin/AdminLayout'
+import AdminProducts from './views/pages/admin/AdminProducts'
+import AdminCustomers from './views/pages/admin/AdminCustomers'
+import AdminCustomerDetail from './views/pages/admin/AdminCustomerDetail'
+import AdminStock from './views/pages/admin/AdminStock'
+import AdminSales from './views/pages/admin/AdminSales'
+import AdminExchanges from './views/pages/admin/AdminExchanges'
+import AdminAnalytics from './views/pages/admin/AdminAnalytics'
+import AdminParams from './views/pages/admin/AdminParams'
+import AdminLogs from './views/pages/admin/AdminLogs'
 
 function App() {
   return (
     <div>
-      <Header/>
+      <AppWatchers />
+      <Header />
+
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/produtos" element={<Products />} />
-        <Route path="/produtos/:id" element={<ProductsDetail/>} />
+        <Route path="/produtos/:id" element={<ProductDetail />} />
         <Route path="/carrinho" element={<Cart />} />
-        <Route path="/checkout" element={<Checkout />} />
-        <Route path="/conta" element={<Account />} />
         <Route path="/entrar" element={<Login />} />
         <Route path="/cadastrar" element={<Register />} />
-        <Route path="/pedidos" element={<Orders />} />
-        <Route path="/admin" element={<AdminLayout />}>
+
+        <Route
+          path="/checkout"
+          element={
+            <ProtectedRoute>
+              <Checkout />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/conta"
+          element={
+            <ProtectedRoute>
+              <Account />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/pedidos"
+          element={
+            <ProtectedRoute>
+              <Orders />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* área administrativa restrita aos perfis ADMINISTRADOR e GERENTE */}
+        <Route
+          path="/admin"
+          element={
+            <ProtectedRoute exigeAdmin>
+              <AdminLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route index element={<AdminAnalytics />} />
+          <Route path="analise" element={<AdminAnalytics />} />
           <Route path="produtos" element={<AdminProducts />} />
-          <Route path="clientes" element={<AdminCustomers />} />
-          <Route path="clientes/:id" element={<AdminCustomerDetail />} />
           <Route path="estoque" element={<AdminStock />} />
           <Route path="vendas" element={<AdminSales />} />
           <Route path="trocas" element={<AdminExchanges />} />
-          <Route path="analise" element={<AdminAnalytics />} />
+          <Route path="clientes" element={<AdminCustomers />} />
+          <Route path="clientes/:id" element={<AdminCustomerDetail />} />
+          <Route path="parametros" element={<AdminParams />} />
+          <Route path="logs" element={<AdminLogs />} />
         </Route>
       </Routes>
+
       <Footer />
       <Chatbot />
     </div>
