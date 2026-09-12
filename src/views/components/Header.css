@@ -92,3 +92,49 @@
     gap: var(--space-4);
   }
 }
+
+/* painel de notificações (RN0032 / RN0044 / RN0046) */
+
+.site-header__notifications {
+  position: relative;
+}
+
+.notification-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + var(--space-2));
+  width: 320px;
+  max-height: 60vh;
+  overflow-y: auto;
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-soft);
+  padding: var(--space-4);
+  z-index: 20;
+}
+
+.notification-item {
+  border-bottom: 1px solid var(--color-border);
+  padding-bottom: var(--space-3);
+  font-size: 0.85rem;
+}
+
+.notification-item:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.site-header__reserva {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 var(--space-5) var(--space-2);
+  font-size: 0.65rem;
+  color: var(--color-amber);
+}
+
+@media (max-width: 720px) {
+  .notification-panel {
+    width: 280px;
+  }
+}
