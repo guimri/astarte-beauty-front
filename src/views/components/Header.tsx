@@ -47,7 +47,7 @@ function Header() {
         <div className="site-header__actions">
           {/* RF0039/RF0040/RF0042 - área administrativa restrita ao perfil admin */}
           {isAdmin && (
-            <Link to="/admin/analise" className="btn-ghost site-header__icon-link" aria-label="Administração">
+            <Link data-cy="header-admin-link" to="/admin/analise" className="btn-ghost site-header__icon-link" aria-label="Administração">
               <LayoutDashboard size={18} />
             </Link>
           )}

@@ -12,14 +12,14 @@ function Feedback({ erros = [], sucesso }: FeedbackProps) {
   }
 
   return (
-    <div style={{ marginTop: 'var(--space-3)' }}>
+    <div data-cy="feedback" style={{ marginTop: 'var(--space-3)' }}>
       {erros.map((erro) => (
-        <p key={erro} className="error-text" style={{ margin: '0 0 var(--space-1)' }}>
+        <p key={erro} data-cy="feedback-erro" className="error-text" style={{ margin: '0 0 var(--space-1)' }}>
           {erro}
         </p>
       ))}
       {sucesso && (
-        <p className="success-text" style={{ margin: 0 }}>
+        <p data-cy="feedback-sucesso" className="success-text" style={{ margin: 0 }}>
           {sucesso}
         </p>
       )}

@@ -36,14 +36,14 @@ function Login() {
 
       <form onSubmit={handleSubmit} className="card auth-card">
         <label>Email:</label>
-        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+        <input data-cy="login-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
 
         <label>Senha:</label>
-        <input type="password" value={senha} onChange={(e) => setSenha(e.target.value)} required />
+        <input data-cy="login-senha" type="password" value={senha} onChange={(e) => setSenha(e.target.value)} required />
 
         <Feedback erros={erros} />
 
-        <button type="submit" style={{ width: '100%', marginTop: 'var(--space-4)' }}>
+        <button data-cy="login-submit" type="submit" style={{ width: '100%', marginTop: 'var(--space-4)' }}>
           Entrar
         </button>
       </form>

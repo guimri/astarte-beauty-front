@@ -39,7 +39,7 @@ function AdminLayout() {
 
         <nav className="admin-sidebar__nav">
           {links.map(({ to, label, icon: Icon }) => (
-            <NavLink key={to} to={to}>
+            <NavLink key={to} to={to} data-cy={`admin-nav-${to.replace('/admin/', '')}`}>
               <Icon size={16} /> {label}
             </NavLink>
           ))}
