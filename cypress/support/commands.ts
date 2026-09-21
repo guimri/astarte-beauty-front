@@ -34,7 +34,7 @@ function clienteValidoPadrao(sufixo: string): ClienteApiPayload {
     genero: 'Feminino',
     nome: `Cliente Teste ${sufixo}`,
     dataNascimento: '1998-04-12',
-    cpf: `1${Date.now()}`.slice(0, 11),
+    cpf: `1${sufixo}`.slice(-11),
     telefone: { tipo: 'Celular', ddd: '11', numero: '987654321' },
     email: `cliente.${sufixo}@teste.com`,
     senha: 'SenhaForte@123',
