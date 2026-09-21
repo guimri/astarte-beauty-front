@@ -2,7 +2,8 @@
 
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useSessionController } from '../../controllers/useSessionController'
+import { customersApi } from '../../api/CustomersApi'
+import { ApiError } from '../../api/http'
 import AddressForm from '../components/AddressForm'
 import { createEmptyAddress } from '../../models/CustomerModel'
 import Feedback from '../components/Feedback'
@@ -12,8 +13,8 @@ import { maskCPF, maskDDD, maskPhone } from '../../utils/masks'
 import '../../index.css'
 
 function Register() {
-  const { register } = useSessionController()
   const navigate = useNavigate()
+  const [enviando, setEnviando] = useState(false)
 
   const [nome, setNome] = useState('')
   const [genero, setGenero] = useState('')
@@ -31,28 +32,30 @@ function Register() {
 
   const forcaSenha = validatePasswordStrength(senha)
 
-  function handleSubmit(event: React.FormEvent) {
+  async function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
     setErros([])
+    setEnviando(true)
 
-    const resultado = register(
-      {
-        nome,
+    try {
+      await customersApi.criar({
         genero,
+        nome,
         dataNascimento,
         cpf,
         telefone: { tipo: tipoTelefone, ddd, numero: numeroTelefone },
         email,
         senha,
-        endereco,
-      },
-      confirmacao
-    )
-
-    if (resultado.ok) {
+        confirmacaoSenha: confirmacao,
+        enderecos: [endereco],
+      })
       navigate('/entrar')
-    } else {
-      setErros(resultado.erros)
+    } catch (erro) {
+      const mensagem =
+        erro instanceof ApiError ? erro.message : 'Não foi possível concluir o cadastro. Tente novamente.'
+      setErros([mensagem])
+    } finally {
+      setEnviando(false)
     }
   }
 
@@ -69,12 +72,12 @@ function Register() {
         <div className="checkout-subcard__grid">
           <div>
             <label>Nome</label>
-            <input value={nome} onChange={(e) => setNome(e.target.value)} required />
+            <input data-cy="register-nome" value={nome} onChange={(e) => setNome(e.target.value)} required />
           </div>
 
           <div>
             <label>Gênero</label>
-            <select value={genero} onChange={(e) => setGenero(e.target.value)} required>
+            <select data-cy="register-genero" value={genero} onChange={(e) => setGenero(e.target.value)} required>
               <option value="">Selecione</option>
               {GENEROS.map((item) => (
                 <option key={item} value={item}>
@@ -87,6 +90,7 @@ function Register() {
           <div>
             <label>Data de nascimento</label>
             <input
+              data-cy="register-data-nascimento"
               type="date"
               value={dataNascimento}
               onChange={(e) => setDataNascimento(e.target.value)}
@@ -97,6 +101,7 @@ function Register() {
           <div>
             <label>CPF</label>
             <input
+              data-cy="register-cpf"
               placeholder="000.000.000-00"
               value={cpf}
               onChange={(e) => setCpf(maskCPF(e.target.value))}
@@ -106,7 +111,7 @@ function Register() {
 
           <div>
             <label>Tipo de telefone</label>
-            <select value={tipoTelefone} onChange={(e) => setTipoTelefone(e.target.value)}>
+            <select data-cy="register-tipo-telefone" value={tipoTelefone} onChange={(e) => setTipoTelefone(e.target.value)}>
               {TIPOS_TELEFONE.map((tipo) => (
                 <option key={tipo} value={tipo}>
                   {tipo}
@@ -119,6 +124,7 @@ function Register() {
             <label>DDD e número</label>
             <div className="row">
               <input
+                data-cy="register-ddd"
                 placeholder="00"
                 value={ddd}
                 onChange={(e) => setDdd(maskDDD(e.target.value))}
@@ -126,6 +132,7 @@ function Register() {
                 required
               />
               <input
+                data-cy="register-numero-telefone"
                 placeholder="00000-0000"
                 value={numeroTelefone}
                 onChange={(e) => setNumeroTelefone(maskPhone(e.target.value))}
@@ -137,7 +144,7 @@ function Register() {
 
           <div>
             <label>E-mail</label>
-            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            <input data-cy="register-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
           </div>
         </div>
 
@@ -149,6 +156,7 @@ function Register() {
           <div>
             <label>Senha</label>
             <input
+              data-cy="register-senha"
               type="password"
               value={senha}
               onChange={(e) => setSenha(e.target.value)}
@@ -159,6 +167,7 @@ function Register() {
           <div>
             <label>Confirmar senha</label>
             <input
+              data-cy="register-confirmacao-senha"
               type="password"
               value={confirmacao}
               onChange={(e) => setConfirmacao(e.target.value)}
@@ -197,8 +206,8 @@ function Register() {
 
         <Feedback erros={erros} />
 
-        <button type="submit" style={{ marginTop: 'var(--space-5)' }}>
-          Cadastrar
+        <button data-cy="register-submit" type="submit" disabled={enviando} style={{ marginTop: 'var(--space-5)' }}>
+          {enviando ? 'Cadastrando...' : 'Cadastrar'}
         </button>
       </form>
     </div>

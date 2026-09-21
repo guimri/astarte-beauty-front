@@ -1,21 +1,47 @@
 /* RF0024 - consulta de clientes por filtro combinado ou isolado. */
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useSessionController } from '../../../controllers/useSessionController'
+import { customersApi, type RemoteCustomer } from '../../../api/CustomersApi'
+import { ApiError } from '../../../api/http'
 
 function AdminCustomers() {
-  const { searchCustomers } = useSessionController()
-
-  const [texto, setTexto] = useState('')
+  const [nome, setNome] = useState('')
   const [somenteAtivos, setSomenteAtivos] = useState(false)
   const [rankingMinimo, setRankingMinimo] = useState('')
 
-  const lista = searchCustomers({
-    texto,
-    somenteAtivos,
-    rankingMinimo: rankingMinimo ? Number(rankingMinimo) : null,
-  })
+  const [lista, setLista] = useState<RemoteCustomer[]>([])
+  const [carregando, setCarregando] = useState(true)
+  const [erro, setErro] = useState('')
+
+  useEffect(() => {
+    let cancelado = false
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reseta o estado de loading antes de disparar o fetch
+    setCarregando(true)
+    setErro('')
+
+    customersApi
+      .buscar({ nome: nome || undefined, ativo: somenteAtivos ? true : undefined })
+      .then((resultado) => {
+        if (!cancelado) setLista(resultado)
+      })
+      .catch((erroCapturado) => {
+        if (!cancelado) {
+          setErro(erroCapturado instanceof ApiError ? erroCapturado.message : 'Não foi possível carregar os clientes.')
+        }
+      })
+      .finally(() => {
+        if (!cancelado) setCarregando(false)
+      })
+
+    return () => {
+      cancelado = true
+    }
+  }, [nome, somenteAtivos])
+
+  const listaFiltrada = rankingMinimo
+    ? lista.filter((customer) => customer.ranking >= Number(rankingMinimo))
+    : lista
 
   return (
     <div>
@@ -24,15 +50,17 @@ function AdminCustomers() {
 
       <div className="row" style={{ flexWrap: 'wrap', marginTop: 'var(--space-5)' }}>
         <input
-          value={texto}
-          onChange={(e) => setTexto(e.target.value)}
-          placeholder="Nome, e-mail, CPF, código ou telefone"
+          data-cy="admin-clientes-busca-nome"
+          value={nome}
+          onChange={(e) => setNome(e.target.value)}
+          placeholder="Buscar por nome"
           style={{ maxWidth: 340, marginBottom: 0 }}
         />
 
         <div>
           <label>Ranking mínimo</label>
           <input
+            data-cy="admin-clientes-ranking-minimo"
             type="number"
             min={0}
             max={100}
@@ -44,6 +72,7 @@ function AdminCustomers() {
 
         <label className="row" style={{ marginBottom: 0, width: 'auto' }}>
           <input
+            data-cy="admin-clientes-somente-ativos"
             type="checkbox"
             checked={somenteAtivos}
             onChange={(e) => setSomenteAtivos(e.target.checked)}
@@ -52,8 +81,10 @@ function AdminCustomers() {
         </label>
       </div>
 
-      <p className="eyebrow" style={{ marginTop: 'var(--space-4)' }}>
-        {lista.length} cliente(s) encontrado(s)
+      {erro && <p style={{ color: 'var(--color-danger)' }}>{erro}</p>}
+
+      <p data-cy="admin-clientes-contagem" className="eyebrow" style={{ marginTop: 'var(--space-4)' }}>
+        {carregando ? 'Carregando...' : `${listaFiltrada.length} cliente(s) encontrado(s)`}
       </p>
 
       <table className="admin-table" style={{ marginTop: 'var(--space-2)' }}>
@@ -69,29 +100,27 @@ function AdminCustomers() {
           </tr>
         </thead>
         <tbody>
-          {lista.map((customer) => (
-            <tr key={customer.id}>
+          {listaFiltrada.map((customer) => (
+            <tr key={customer.id} data-cy="admin-clientes-linha">
               <td>{customer.codigo}</td>
               <td>{customer.nome}</td>
               <td>{customer.email}</td>
               <td>{customer.perfil}</td>
               <td>{customer.ranking}</td>
               <td>
-                <span
-                  className={
-                    customer.ativo ? 'status-badge status-badge--teal' : 'status-badge status-badge--muted'
-                  }
-                >
+                <span className={customer.ativo ? 'status-badge status-badge--teal' : 'status-badge status-badge--muted'}>
                   {customer.ativo ? 'Ativo' : 'Inativo'}
                 </span>
               </td>
               <td>
-                <Link to={`/admin/clientes/${customer.id}`}>Ver / Editar</Link>
+                <Link data-cy={`admin-cliente-link-${customer.id}`} to={`/admin/clientes/${customer.id}`}>
+                  Ver / Editar
+                </Link>
               </td>
             </tr>
           ))}
 
-          {lista.length === 0 && (
+          {!carregando && listaFiltrada.length === 0 && (
             <tr>
               <td colSpan={7} style={{ color: 'var(--color-muted-foreground)' }}>
                 Nenhum cliente encontrado para os filtros informados.
