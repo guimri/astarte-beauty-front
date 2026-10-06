@@ -9,11 +9,20 @@ export class ApiError extends Error {
   }
 }
 
+/* Token JWT guardado só em memória (sem localStorage), no mesmo espírito do
+   resto da sessão da aplicação: some ao recarregar a página. */
+let authToken: string | null = null
+
+export function setAuthToken(token: string | null) {
+  authToken = token
+}
+
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const response = await fetch(`${BASE_URL}${path}`, {
     ...options,
     headers: {
       'Content-Type': 'application/json',
+      ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
       ...options.headers,
     },
   })
@@ -30,6 +39,11 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   }
 
   return body as T
+}
+
+/* mensagem pronta para exibir no Feedback a partir de um erro de chamada à API */
+export function mensagemDoErro(erro: unknown, padrao = 'Não foi possível comunicar com o servidor.'): string {
+  return erro instanceof ApiError ? erro.message : padrao
 }
 
 export const http = {

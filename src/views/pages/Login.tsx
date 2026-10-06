@@ -11,17 +11,20 @@ function Login() {
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
   const [erros, setErros] = useState<string[]>([])
+  const [entrando, setEntrando] = useState(false)
 
-  function handleSubmit(event: React.FormEvent) {
+  async function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
+    setEntrando(true)
 
-    const resultado = login(email, senha)
+    const resultado = await login(email, senha)
 
     if (resultado.ok) {
       navigate('/produtos')
     } else {
       setErros(resultado.erros)
     }
+    setEntrando(false)
   }
 
   return (
@@ -43,8 +46,8 @@ function Login() {
 
         <Feedback erros={erros} />
 
-        <button data-cy="login-submit" type="submit" style={{ width: '100%', marginTop: 'var(--space-4)' }}>
-          Entrar
+        <button data-cy="login-submit" type="submit" disabled={entrando} style={{ width: '100%', marginTop: 'var(--space-4)' }}>
+          {entrando ? 'Entrando...' : 'Entrar'}
         </button>
       </form>
 
@@ -52,12 +55,11 @@ function Login() {
         Ainda não tem uma conta? <Link to="/cadastrar">Cadastrar</Link>
       </p>
 
-      {/* acessos de demonstração do protótipo mockado */}
+      {/* usuários internos criados pela carga de implantação do backend (RNF0013);
+          clientes entram com o cadastro feito em /cadastrar */}
       <div className="card" style={{ marginTop: 'var(--space-5)' }}>
-        <p className="eyebrow tracking-luxe">Acessos de demonstração</p>
+        <p className="eyebrow tracking-luxe">Acessos internos</p>
         <ul style={{ margin: 0, fontSize: '0.85rem' }}>
-          <li>Cliente: helena@astarte.com / Helena@2026</li>
-          <li>Cliente: rafael@astarte.com / Rafael@2026</li>
           <li>Administrador: admin@astarte.com / Admin@2026</li>
           <li>Gerente de vendas: gerente@astarte.com / Gerente@2026</li>
         </ul>

@@ -1,22 +1,28 @@
 /* Controller de sessão e cadastro de clientes.
-   RF0021 a RF0028, RN0021 a RN0027, RNF0031 a RNF0035. */
+   RF0021 a RF0028, RN0021 a RN0027, RNF0031 a RNF0035.
+   Login, dados cadastrais, senha, endereços, cartões e cupons do cliente
+   logado já falam com o backend; após cada escrita o perfil é recarregado da
+   API (refreshProfile), então a fonte da verdade é sempre o servidor. */
 
 import { useAppStore } from './AppStoreContext'
-import type { Address, CreditCard, Customer } from '../models/types'
+import type { Address, CreditCard, Cupom, Customer } from '../models/types'
 import { BANDEIRAS } from '../models/DomainData'
+import { authApi } from '../api/authApi'
+import { mensagemDoErro, setAuthToken } from '../api/http'
+import { customersApi, type RemoteCustomer } from '../api/CustomersApi'
 import {
-  applyAddAddress,
-  applyAddCard,
+  addressesApi,
+  cardsApi,
+  cuponsApi,
+  passwordApi,
+  type RemoteCard,
+  type RemoteCupom,
+} from '../api/profileApi'
+import {
   applyCustomerUpdate,
-  applyPasswordChange,
-  applyRemoveAddress,
-  applyRemoveCard,
-  applySetPreferredCard,
-  applyUpdateAddress,
   createCustomer,
   emailJaCadastrado,
   filterCustomers,
-  findCustomerByCredentials,
   insertCustomer,
   isAdmin,
   isGerente,
@@ -30,8 +36,43 @@ import {
 import {
   validatePasswordConfirmation,
   validatePasswordStrength,
-  verifyPassword,
 } from '../models/SecurityModel'
+
+/* RN0025 - o backend guarda a bandeira no formato do enum (AMERICAN_EXPRESS);
+   na tela usamos o nome cadastrado em DomainData (American Express). */
+export function bandeiraParaExibicao(bandeira: string): string {
+  const normalizar = (valor: string) => valor.toUpperCase().replace(/ /g, '_')
+  return BANDEIRAS.find((item) => normalizar(item) === normalizar(bandeira)) ?? bandeira
+}
+
+/* O cartão volta da API só com os 4 últimos dígitos (o número completo e o
+   CVV nunca saem do servidor); o número fica mascarado para as telas. */
+function toLocalCard(remoto: RemoteCard): CreditCard {
+  return {
+    id: remoto.id,
+    numero: `**** **** **** ${remoto.ultimosDigitos}`,
+    nomeTitular: remoto.nomeTitular,
+    bandeira: bandeiraParaExibicao(remoto.bandeira),
+    cvv: '',
+    validade: remoto.validade,
+    preferencial: remoto.preferencial,
+  }
+}
+
+function toLocalCupom(remoto: RemoteCupom, customerId: string): Cupom {
+  return { ...remoto, customerId, usado: false, dataGeracao: '' }
+}
+
+/* Converte o formato que o backend devolve para o formato que o resto da
+   aplicação espera. senhaHash fica vazio: a senha só é conferida no servidor. */
+function toLocalCustomer(remoto: RemoteCustomer, cartoes: RemoteCard[], cupons: RemoteCupom[]): Customer {
+  return {
+    ...remoto,
+    senhaHash: '',
+    cartoes: cartoes.map(toLocalCard),
+    cupons: cupons.map((cupom) => toLocalCupom(cupom, remoto.id)),
+  }
+}
 
 export type ActionResult = {
   ok: boolean
@@ -46,18 +87,54 @@ export function useSessionController() {
   const store = useAppStore()
   const { customers, setCustomers, loggedInCustomer, setLoggedInCustomerId, log } = store
 
-  function login(email: string, senha: string): ActionResult {
-    const encontrado = findCustomerByCredentials(customers, email, senha)
+  function upsertCustomer(cliente: Customer) {
+    setCustomers((prev) => [...prev.filter((item) => item.id !== cliente.id), cliente])
+  }
 
-    if (!encontrado) {
-      return falha(['E-mail ou senha inválidos, ou cadastro inativo.'])
+  async function carregarPerfil(remoto: RemoteCustomer) {
+    const [cartoes, cupons] = await Promise.all([
+      cardsApi.listar(remoto.id),
+      cuponsApi.listarDisponiveis(remoto.id),
+    ])
+    upsertCustomer(toLocalCustomer(remoto, cartoes, cupons))
+  }
+
+  /* recarrega do backend dados, endereços, cartões e cupons do cliente logado */
+  async function refreshProfile(): Promise<void> {
+    if (!loggedInCustomer) {
+      return
     }
+    await carregarPerfil(await customersApi.buscarPorId(loggedInCustomer.id))
+  }
 
-    setLoggedInCustomerId(encontrado.id)
-    return sucesso(`Bem-vindo(a), ${encontrado.nome}.`)
+  /* executa uma escrita no backend e, se der certo, recarrega o perfil */
+  async function escreverNoPerfil(operacao: () => Promise<unknown>, mensagem: string): Promise<ActionResult> {
+    try {
+      await operacao()
+      await refreshProfile()
+      return sucesso(mensagem)
+    } catch (erro) {
+      return falha([mensagemDoErro(erro)])
+    }
+  }
+
+  async function login(email: string, senha: string): Promise<ActionResult> {
+    try {
+      const resposta = await authApi.login(email, senha)
+
+      setAuthToken(resposta.token)
+      await carregarPerfil(resposta.customer)
+      setLoggedInCustomerId(resposta.customer.id)
+
+      return sucesso(`Bem-vindo(a), ${resposta.customer.nome}.`)
+    } catch (erro) {
+      setAuthToken(null)
+      return falha([mensagemDoErro(erro, 'Não foi possível entrar. Tente novamente.')])
+    }
   }
 
   function logout() {
+    setAuthToken(null)
     setLoggedInCustomerId(null)
   }
 
@@ -100,45 +177,45 @@ export function useSessionController() {
   }
 
   /* RF0022 - alteração de dados cadastrais */
-  function updateCustomer(id: string, data: Partial<Customer>): ActionResult {
-    setCustomers((prev) => applyCustomerUpdate(prev, id, data))
-    log('Cliente', 'ALTERACAO', `Alteração de dados do cliente ${id}`, data)
-    return sucesso('Dados atualizados.')
+  function updateCustomer(id: string, data: Partial<Customer>): Promise<ActionResult> {
+    const atual = customers.find((item) => item.id === id)
+    if (!atual) {
+      return Promise.resolve(falha(['Cliente não encontrado.']))
+    }
+
+    const dados = { ...atual, ...data }
+    return escreverNoPerfil(
+      () =>
+        customersApi.alterar(id, {
+          genero: dados.genero,
+          nome: dados.nome,
+          dataNascimento: dados.dataNascimento,
+          telefone: dados.telefone,
+          email: dados.email,
+        }),
+      'Dados atualizados.'
+    )
   }
 
-  /* RF0028 + RNF0031/RNF0032 - alteração apenas de senha */
+  /* RF0028 + RNF0031/RNF0032 - alteração apenas de senha (conferida no backend) */
   function changePassword(
     id: string,
     senhaAtual: string,
     novaSenha: string,
     confirmacao: string
-  ): ActionResult {
-    const customer = customers.find((item) => item.id === id)
-
-    if (!customer) {
-      return falha(['Cliente não encontrado.'])
-    }
-
-    if (!verifyPassword(senhaAtual, customer.senhaHash)) {
-      return falha(['A senha atual está incorreta.'])
-    }
-
+  ): Promise<ActionResult> {
     const forca = validatePasswordStrength(novaSenha)
     if (!forca.valido) {
-      return falha([`A nova senha deve: ${forca.erros.join('; ').toLowerCase()}.`])
+      return Promise.resolve(falha([`A nova senha deve: ${forca.erros.join('; ').toLowerCase()}.`]))
     }
-
     if (!validatePasswordConfirmation(novaSenha, confirmacao)) {
-      return falha(['A confirmação da nova senha não confere.'])
+      return Promise.resolve(falha(['A confirmação da nova senha não confere.']))
     }
 
-    setCustomers((prev) => applyPasswordChange(prev, id, novaSenha))
-    log('Cliente', 'ALTERACAO', `Alteração de senha do cliente ${customer.codigo}`, {
-      id,
-      campo: 'senha',
-    })
-
-    return sucesso('Senha alterada com sucesso.')
+    return escreverNoPerfil(
+      () => passwordApi.alterar(id, senhaAtual, novaSenha, confirmacao),
+      'Senha alterada com sucesso.'
+    )
   }
 
   /* RF0023 - inativação de cliente */
@@ -163,78 +240,46 @@ export function useSessionController() {
     return sucesso(customer.ativo ? 'Cliente inativado.' : 'Cliente ativado.')
   }
 
-  /* RF0026 + RNF0034 - endereços de entrega/cobrança */
-  function addAddress(customerId: string, address: Address): ActionResult {
+  /* RF0026 + RNF0034 - endereços de entrega/cobrança.
+     RN0021/RN0022 (manter ao menos um de cada tipo) são garantidas no backend. */
+  function addAddress(customerId: string, address: Address): Promise<ActionResult> {
     const erros = validateAddress(address)
     if (erros.length > 0) {
-      return falha([`Campos obrigatórios pendentes: ${erros.join(', ')}.`])
+      return Promise.resolve(falha([`Campos obrigatórios pendentes: ${erros.join(', ')}.`]))
     }
-
-    setCustomers((prev) => applyAddAddress(prev, customerId, address))
-    log('Endereço', 'INSERCAO', `Novo endereço "${address.nomeEndereco}"`, address)
-    return sucesso('Endereço cadastrado.')
+    return escreverNoPerfil(() => addressesApi.adicionar(customerId, address), 'Endereço cadastrado.')
   }
 
-  function updateAddress(customerId: string, address: Address): ActionResult {
+  function updateAddress(customerId: string, address: Address): Promise<ActionResult> {
     const erros = validateAddress(address)
     if (erros.length > 0) {
-      return falha([`Campos obrigatórios pendentes: ${erros.join(', ')}.`])
+      return Promise.resolve(falha([`Campos obrigatórios pendentes: ${erros.join(', ')}.`]))
     }
-
-    const customer = customers.find((item) => item.id === customerId)
-    const resultantes =
-      customer?.enderecos.map((item) => (item.id === address.id ? address : item)) ?? []
-    const cobertura = validateAddressCoverage(resultantes)
-
-    if (cobertura.length > 0) {
-      return falha(cobertura)
-    }
-
-    setCustomers((prev) => applyUpdateAddress(prev, customerId, address))
-    log('Endereço', 'ALTERACAO', `Alteração do endereço "${address.nomeEndereco}"`, address)
-    return sucesso('Endereço atualizado.')
+    return escreverNoPerfil(() => addressesApi.alterar(customerId, address), 'Endereço atualizado.')
   }
 
-  function removeAddress(customerId: string, addressId: string): ActionResult {
-    const customer = customers.find((item) => item.id === customerId)
-    const restantes = customer?.enderecos.filter((item) => item.id !== addressId) ?? []
-    const cobertura = validateAddressCoverage(restantes)
-
-    if (cobertura.length > 0) {
-      return falha(cobertura)
-    }
-
-    setCustomers((prev) => applyRemoveAddress(prev, customerId, addressId))
-    log('Endereço', 'ALTERACAO', `Remoção de endereço do cliente ${customerId}`, { addressId })
-    return sucesso('Endereço removido.')
+  function removeAddress(customerId: string, addressId: string): Promise<ActionResult> {
+    return escreverNoPerfil(() => addressesApi.excluir(customerId, addressId), 'Endereço removido.')
   }
 
   /* RF0027 + RN0024/RN0025 - cartões de crédito */
-  function addCard(customerId: string, card: CreditCard): ActionResult {
+  function addCard(customerId: string, card: CreditCard): Promise<ActionResult> {
     const erros = validateCreditCard(card, BANDEIRAS)
     if (erros.length > 0) {
-      return falha([`Campos obrigatórios pendentes: ${erros.join(', ')}.`])
+      return Promise.resolve(falha([`Campos obrigatórios pendentes: ${erros.join(', ')}.`]))
     }
-
-    setCustomers((prev) => applyAddCard(prev, customerId, card))
-    log('Cartão', 'INSERCAO', `Novo cartão ${card.bandeira} final ${card.numero.slice(-4)}`, {
-      customerId,
-      bandeira: card.bandeira,
-      final: card.numero.slice(-4),
-    })
-    return sucesso('Cartão cadastrado.')
+    return escreverNoPerfil(() => cardsApi.adicionar(customerId, card), 'Cartão cadastrado.')
   }
 
-  function setPreferredCard(customerId: string, cardId: string): ActionResult {
-    setCustomers((prev) => applySetPreferredCard(prev, customerId, cardId))
-    log('Cartão', 'ALTERACAO', 'Definição de cartão preferencial', { customerId, cardId })
-    return sucesso('Cartão preferencial atualizado.')
+  function setPreferredCard(customerId: string, cardId: string): Promise<ActionResult> {
+    return escreverNoPerfil(
+      () => cardsApi.definirPreferencial(customerId, cardId),
+      'Cartão preferencial atualizado.'
+    )
   }
 
-  function removeCard(customerId: string, cardId: string): ActionResult {
-    setCustomers((prev) => applyRemoveCard(prev, customerId, cardId))
-    log('Cartão', 'ALTERACAO', 'Remoção de cartão', { customerId, cardId })
-    return sucesso('Cartão removido.')
+  function removeCard(customerId: string, cardId: string): Promise<ActionResult> {
+    return escreverNoPerfil(() => cardsApi.excluir(customerId, cardId), 'Cartão removido.')
   }
 
   /* RF0024 - consulta de clientes */
@@ -253,6 +298,7 @@ export function useSessionController() {
     isGerente: isGerente(loggedInCustomer),
     login,
     logout,
+    refreshProfile,
     register,
     updateCustomer,
     changePassword,
