@@ -16,7 +16,7 @@ const nav = [
 
 function Header() {
   const { loggedInCustomer, logout, isAdmin } = useSessionController()
-  const { quantidadeItens, minutosParaExpirar } = useCartController()
+  const { quantidadeItens } = useCartController()
   const { notificacoes, naoLidas, markNotificationsRead } = useSupportController()
   const [painelAberto, setPainelAberto] = useState(false)
 
@@ -38,7 +38,7 @@ function Header() {
 
         <nav className="site-header__nav tracking-luxe">
           {nav.map((item) => (
-            <NavLink key={item.to} to={item.to}>
+            <NavLink key={item.to} to={item.to} data-cy={`header-nav-${item.to.replace('/', '')}`}>
               {item.label}
             </NavLink>
           ))}
@@ -95,6 +95,7 @@ function Header() {
             to={loggedInCustomer ? '/conta' : '/entrar'}
             className="btn-ghost site-header__icon-link"
             aria-label="Minha conta"
+            data-cy="header-conta"
           >
             <User size={18} />
           </Link>
@@ -105,19 +106,13 @@ function Header() {
             </button>
           )}
 
-          <Link to="/carrinho" className="btn-ghost site-header__icon-link" aria-label="Carrinho">
+          <Link to="/carrinho" className="btn-ghost site-header__icon-link" aria-label="Carrinho" data-cy="header-carrinho">
             <ShoppingBag size={18} />
             {quantidadeItens > 0 && <span className="site-header__badge">{quantidadeItens}</span>}
           </Link>
         </div>
       </div>
 
-      {/* RN0044 - o cliente acompanha o prazo de bloqueio dos itens reservados */}
-      {minutosParaExpirar != null && (
-        <div className="site-header__reserva eyebrow tracking-luxe">
-          Itens reservados no carrinho por mais {minutosParaExpirar} minuto(s)
-        </div>
-      )}
     </header>
   )
 }

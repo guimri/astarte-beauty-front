@@ -1,178 +1,84 @@
-/* Controller do carrinho de compra.
-   RF0031, RF0032, RN0031, RN0032, RN0044, RN0045, RNF0042. */
+/* Controller do carrinho de compra, integrado ao backend.
+   RF0031, RF0032, RN0031. O carrinho fica no servidor, vinculado ao cliente
+   logado; a validação de estoque disponível (RN0031) é feita na API e a
+   mensagem de erro dela é exibida na tela.
+   O bloqueio com prazo e a expiração dos itens (RN0032, RN0044, RN0045,
+   RNF0042) ficam para a próxima fase. */
 
+import { useCallback } from 'react'
 import { useAppStore } from './AppStoreContext'
 import type { Product } from '../models/types'
-import {
-  applyAddToCart,
-  applyExpiration,
-  applyRemoveFromCart,
-  applyUpdateQuantity,
-  calculateCartTotal,
-  cartTotalWeight,
-  clearRemoved,
-  countCartItems,
-  isCartExpired,
-  markWarningSent,
-  minutesToExpire,
-  shouldWarnExpiration,
-  syncCartWithStock,
-  type CartOperationResult,
-} from '../models/CartModel'
-import { applyReleaseReserve, applyReserve } from '../models/StockModel'
+import { calculateCartTotal, countCartItems, emptyCart } from '../models/CartModel'
+import { cartApi, toCart, type RemoteCart } from '../api/cartApi'
+import { mensagemDoErro } from '../api/http'
 import type { ActionResult } from './useSessionController'
 
-const sucesso = (mensagem?: string): ActionResult => ({ ok: true, erros: [], mensagem })
-const falha = (erros: string[]): ActionResult => ({ ok: false, erros })
+export type CartActionResult = ActionResult & { precisaLogin?: boolean }
+
+const sucesso = (mensagem?: string): CartActionResult => ({ ok: true, erros: [], mensagem })
+const falha = (erros: string[]): CartActionResult => ({ ok: false, erros })
 
 export function useCartController() {
-  const store = useAppStore()
-  const { cart, setCart, products, setProducts, systemParams, loggedInCustomer, notify, log } = store
+  const { cart, setCart, loggedInCustomer, refreshProducts } = useAppStore()
+  const clienteId = loggedInCustomer?.id ?? null
 
-  function aplicarResultado(resultado: CartOperationResult, productId: string): ActionResult {
-    if (resultado.erro) {
-      return falha([resultado.erro])
+  async function executar(
+    operacao: (clienteId: string) => Promise<RemoteCart>,
+    mensagem: string
+  ): Promise<CartActionResult> {
+    if (!clienteId) {
+      return { ok: false, erros: ['Entre na sua conta para usar o carrinho.'], precisaLogin: true }
     }
 
-    setCart(resultado.cart)
-
-    if (resultado.reservaDelta !== 0) {
-      /* RN0044 - o item adicionado fica temporariamente bloqueado em estoque */
-      setProducts((prev) => applyReserve(prev, productId, resultado.reservaDelta))
+    try {
+      const remoto = await operacao(clienteId)
+      setCart(toCart(remoto))
+      await refreshProducts() // o disponível em estoque mudou
+      return sucesso(mensagem)
+    } catch (erro) {
+      return falha([mensagemDoErro(erro)])
     }
-
-    return sucesso(resultado.mensagem)
   }
 
-  function addToCart(product: Product, quantidade: number): ActionResult {
-    const atual = products.find((item) => item.id === product.id) ?? product
-    const resultado = applyAddToCart(
-      cart,
-      atual,
-      quantidade,
-      systemParams.prazoBloqueioCarrinhoMinutos
+  /* RF0031/RF0032 - adiciona já com a quantidade escolhida; RN0031 validada na API */
+  function addToCart(product: Product, quantidade: number) {
+    return executar(
+      (id) => cartApi.adicionar(id, product.id, quantidade),
+      `${quantidade} unidade(s) de ${product.nome} adicionada(s) ao carrinho.`
     )
-    return aplicarResultado(resultado, product.id)
   }
 
-  function updateQuantity(productId: string, quantidade: number): ActionResult {
-    const atual = products.find((item) => item.id === productId)
-    if (!atual) {
-      return falha(['Produto não encontrado.'])
-    }
-
-    const resultado = applyUpdateQuantity(
-      cart,
-      productId,
-      quantidade,
-      atual,
-      systemParams.prazoBloqueioCarrinhoMinutos
-    )
-    return aplicarResultado(resultado, productId)
+  /* RF0032 - alteração da quantidade na visualização do carrinho */
+  function updateQuantity(productId: string, quantidade: number) {
+    return executar((id) => cartApi.alterarQuantidade(id, productId, quantidade), 'Quantidade atualizada.')
   }
 
-  function removeFromCart(productId: string): ActionResult {
-    return aplicarResultado(applyRemoveFromCart(cart, productId), productId)
+  /* RF0031 - exclusão de item */
+  function removeFromCart(productId: string) {
+    return executar((id) => cartApi.remover(id, productId), 'Item removido do carrinho.')
   }
 
-  /* RNF0042 - os itens retirados podem ser adicionados novamente ao carrinho */
-  function restoreRemovedItem(productId: string, quantidade: number): ActionResult {
-    const atual = products.find((item) => item.id === productId)
-    if (!atual) {
-      return falha(['Produto não está mais disponível.'])
-    }
-
-    const resultado = applyAddToCart(
-      { ...cart, removidos: cart.removidos.filter((item) => item.product.id !== productId) },
-      atual,
-      quantidade,
-      systemParams.prazoBloqueioCarrinhoMinutos
-    )
-
-    return aplicarResultado(resultado, productId)
-  }
-
-  function dismissRemoved(): void {
-    setCart(clearRemoved(cart))
-  }
-
-  /* RN0044 / RN0045 - expiração do bloqueio: itens saem do carrinho e o estoque
-     volta a ficar disponível para outros clientes. */
-  function expireCart(): void {
-    const resultado = applyExpiration(cart)
-
-    if (resultado.reservaDelta === 0) {
+  /* carrega o carrinho do cliente logado (ou esvazia a visão local no logout) */
+  const loadCart = useCallback(async () => {
+    if (!clienteId) {
+      setCart(emptyCart())
       return
     }
-
-    const liberacoes = cart.itens.map((item) => ({
-      productId: item.product.id,
-      quantidade: item.quantidade,
-    }))
-
-    setCart(resultado.cart)
-    setProducts((prev) => applyReleaseReserve(prev, liberacoes))
-
-    if (loggedInCustomer) {
-      notify(
-        loggedInCustomer.id,
-        'Reserva do carrinho expirada',
-        'O prazo de bloqueio dos itens do seu carrinho expirou. Eles foram desbloqueados e estão listados como removidos para você adicionar novamente.'
-      )
+    try {
+      setCart(toCart(await cartApi.listar(clienteId)))
+    } catch {
+      setCart(emptyCart())
     }
-
-    log('Carrinho', 'ALTERACAO', 'Expiração do bloqueio de itens do carrinho', liberacoes)
-  }
-
-  function warnExpiration(): void {
-    setCart((prev) => markWarningSent(prev))
-
-    if (loggedInCustomer) {
-      notify(
-        loggedInCustomer.id,
-        'Seu carrinho expira em breve',
-        `Os itens reservados no seu carrinho serão liberados em ${systemParams.avisoAntesExpiracaoMinutos} minuto(s). Finalize a compra para garanti-los.`
-      )
-    }
-  }
-
-  /* RN0032 - sincroniza o carrinho com o estoque antes da finalização */
-  function syncWithStock(): string[] {
-    const resultado = syncCartWithStock(cart, products)
-
-    if (!resultado.alterou) {
-      return []
-    }
-
-    setCart(resultado.cart)
-    setProducts((prev) => applyReleaseReserve(prev, resultado.liberacoes))
-
-    if (loggedInCustomer) {
-      resultado.avisos.forEach((aviso) =>
-        notify(loggedInCustomer.id, 'Disponibilidade alterada', aviso)
-      )
-    }
-
-    return resultado.avisos
-  }
+  }, [clienteId, setCart])
 
   return {
     cart,
     itens: cart.itens,
-    removidos: cart.removidos,
     total: calculateCartTotal(cart),
     quantidadeItens: countCartItems(cart),
-    pesoTotal: cartTotalWeight(cart),
-    minutosParaExpirar: minutesToExpire(cart),
-    expirado: isCartExpired(cart),
-    precisaAvisar: shouldWarnExpiration(cart, systemParams.avisoAntesExpiracaoMinutos),
     addToCart,
     updateQuantity,
     removeFromCart,
-    restoreRemovedItem,
-    dismissRemoved,
-    expireCart,
-    warnExpiration,
-    syncWithStock,
+    loadCart,
   }
 }

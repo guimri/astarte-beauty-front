@@ -1,4 +1,4 @@
-/* RF0031, RF0032, RN0031, RN0044, RN0045, RNF0042. */
+/* RF0031, RF0032, RN0031, RF0033 (início da compra a partir do carrinho). */
 
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -11,51 +11,48 @@ import { formatBRL } from '../../utils/masks'
 import '../components/Cart.css'
 
 function Cart() {
-  const {
-    itens,
-    removidos,
-    total,
-    minutosParaExpirar,
-    updateQuantity,
-    removeFromCart,
-    restoreRemovedItem,
-    dismissRemoved,
-    syncWithStock,
-  } = useCartController()
+  const { itens, total, updateQuantity, removeFromCart } = useCartController()
   const { loggedInCustomer } = useSessionController()
   const navigate = useNavigate()
 
   const [erros, setErros] = useState<string[]>([])
+  const [processando, setProcessando] = useState(false)
 
-  /* RNF0042 - havendo itens removidos, a compra fica bloqueada até que o
-     cliente decida adicioná-los novamente ou dispensá-los. */
-  const compraBloqueada = removidos.length > 0
-
-  function handleQuantidade(productId: string, quantidade: number) {
-    setErros(updateQuantity(productId, quantidade).erros)
+  /* RF0032 / RN0031 - a quantidade é validada contra o estoque disponível no backend */
+  async function handleQuantidade(productId: string, quantidade: number) {
+    setProcessando(true)
+    setErros((await updateQuantity(productId, quantidade)).erros)
+    setProcessando(false)
   }
 
+  async function handleRemover(productId: string) {
+    setProcessando(true)
+    setErros((await removeFromCart(productId)).erros)
+    setProcessando(false)
+  }
+
+  /* RF0033 - a compra é iniciada a partir do carrinho */
   function handleCheckout() {
-    const avisos = syncWithStock()
-
-    if (avisos.length > 0) {
-      setErros(avisos)
-      return
-    }
-
-    if (!loggedInCustomer) {
-      navigate('/entrar')
-      return
-    }
-
-    navigate('/checkout')
+    navigate(loggedInCustomer ? '/checkout' : '/entrar')
   }
 
-  if (itens.length === 0 && removidos.length === 0) {
+  if (!loggedInCustomer) {
     return (
       <div className="page" style={{ textAlign: 'center' }}>
         <h1>Carrinho</h1>
-        <p>Seu carrinho está vazio.</p>
+        <p>Entre na sua conta para ver e montar o seu carrinho.</p>
+        <Link to="/entrar">
+          <button style={{ marginTop: 'var(--space-4)' }}>Acessar minha conta</button>
+        </Link>
+      </div>
+    )
+  }
+
+  if (itens.length === 0) {
+    return (
+      <div className="page" style={{ textAlign: 'center' }}>
+        <h1>Carrinho</h1>
+        <p data-cy="carrinho-vazio">Seu carrinho está vazio.</p>
         <Link to="/produtos">
           <button style={{ marginTop: 'var(--space-4)' }}>Explorar catálogo</button>
         </Link>
@@ -67,17 +64,11 @@ function Cart() {
     <div className="page">
       <h1>Carrinho</h1>
 
-      {minutosParaExpirar != null && (
-        <p className="eyebrow tracking-luxe" style={{ color: 'var(--color-amber)' }}>
-          Reserva dos itens válida por mais {minutosParaExpirar} minuto(s)
-        </p>
-      )}
-
       <div className="cart-layout">
         <div>
           <ul className="cart-list">
             {itens.map((item) => (
-              <li key={item.product.id} className="cart-item">
+              <li key={item.product.id} className="cart-item" data-cy={`carrinho-item-${item.product.id}`}>
                 <div className="cart-item__image">
                   {item.product.imagem ? (
                     <img src={item.product.imagem} alt={item.product.nome} />
@@ -100,18 +91,21 @@ function Cart() {
                       <button
                         type="button"
                         className="btn-ghost"
-                        disabled={item.quantidade <= 1}
+                        disabled={item.quantidade <= 1 || processando}
                         onClick={() => handleQuantidade(item.product.id, item.quantidade - 1)}
                         aria-label="Diminuir"
+                        data-cy="carrinho-diminuir"
                       >
                         <Minus size={14} />
                       </button>
-                      <span>{item.quantidade}</span>
+                      <span data-cy="carrinho-quantidade">{item.quantidade}</span>
                       <button
                         type="button"
                         className="btn-ghost"
+                        disabled={processando}
                         onClick={() => handleQuantidade(item.product.id, item.quantidade + 1)}
                         aria-label="Aumentar"
+                        data-cy="carrinho-aumentar"
                       >
                         <Plus size={14} />
                       </button>
@@ -120,58 +114,21 @@ function Cart() {
                     <button
                       type="button"
                       className="btn-ghost cart-item__remove"
-                      onClick={() => removeFromCart(item.product.id)}
+                      disabled={processando}
+                      onClick={() => handleRemover(item.product.id)}
+                      data-cy="carrinho-remover"
                     >
                       <Trash2 size={14} /> Remover
                     </button>
                   </div>
                 </div>
 
-                <p className="price">{formatBRL(item.product.preco * item.quantidade)}</p>
+                <p className="price" data-cy="carrinho-item-subtotal">
+                  {formatBRL(item.product.preco * item.quantidade)}
+                </p>
               </li>
             ))}
           </ul>
-
-          {/* RNF0042 - itens retirados do carrinho continuam listados */}
-          {removidos.length > 0 && (
-            <div className="card" style={{ marginTop: 'var(--space-6)', maxWidth: 'none' }}>
-              <div className="row" style={{ justifyContent: 'space-between' }}>
-                <div>
-                  <p className="eyebrow tracking-luxe">Itens retirados do carrinho</p>
-                  <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--color-muted-foreground)' }}>
-                    Estes itens foram desbloqueados e precisam ser adicionados novamente para
-                    prosseguir com a compra.
-                  </p>
-                </div>
-                <button className="btn-ghost" onClick={dismissRemoved}>
-                  Dispensar
-                </button>
-              </div>
-
-              <div className="stack" style={{ marginTop: 'var(--space-4)' }}>
-                {removidos.map((item, index) => (
-                  <div
-                    key={`${item.product.id}-${index}`}
-                    className="row"
-                    style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}
-                  >
-                    <span>
-                      <strong>{item.product.nome}</strong>
-                      <span className="checkout-option__detail">
-                        {item.quantidade} un. · {item.motivo === 'EXPIRADO' ? 'prazo de reserva expirado' : item.motivo === 'SEM ESTOQUE' ? 'sem estoque' : 'estoque reduzido'}
-                      </span>
-                    </span>
-                    <button
-                      className="btn-outline"
-                      onClick={() => setErros(restoreRemovedItem(item.product.id, item.quantidade).erros)}
-                    >
-                      Adicionar novamente
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
         </div>
 
         <aside className="card cart-summary">
@@ -179,35 +136,23 @@ function Cart() {
           <hr />
           <div className="row" style={{ justifyContent: 'space-between' }}>
             <span className="eyebrow">Subtotal</span>
-            <span>{formatBRL(total)}</span>
+            <span data-cy="carrinho-subtotal">{formatBRL(total)}</span>
           </div>
           <div className="row" style={{ justifyContent: 'space-between', marginTop: 'var(--space-2)' }}>
             <span className="eyebrow">Frete</span>
             <span className="eyebrow">calculado no checkout</span>
-          </div>
-          <hr />
-          <div className="row" style={{ justifyContent: 'space-between' }}>
-            <span>Total</span>
-            <span className="price" style={{ fontSize: '1.2rem' }}>
-              {formatBRL(total)}
-            </span>
           </div>
 
           <Feedback erros={erros} />
 
           <button
             onClick={handleCheckout}
-            disabled={itens.length === 0 || compraBloqueada}
+            disabled={processando}
             style={{ width: '100%', marginTop: 'var(--space-5)' }}
+            data-cy="carrinho-finalizar"
           >
             Finalizar compra
           </button>
-
-          {compraBloqueada && (
-            <p className="eyebrow" style={{ marginTop: 'var(--space-2)' }}>
-              Resolva os itens retirados para liberar a compra.
-            </p>
-          )}
 
           <Link to="/produtos">
             <button
