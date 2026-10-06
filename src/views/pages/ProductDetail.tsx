@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Minus, Plus } from 'lucide-react'
-import { useCatalogController } from '../../controllers/useCatalogController'
 import { useCartController } from '../../controllers/useCartController'
+import { productsApi, toProduct } from '../../api/productsApi'
+import type { Product } from '../../models/types'
 import AstarteMark from '../components/AstarteMark'
 import Feedback from '../components/Feedback'
 import { getAvailableStock } from '../../models/ProductModel'
@@ -11,15 +12,44 @@ import '../components/ProductsDetail.css'
 
 function ProductDetail() {
   const { id } = useParams()
-  const { findProduct } = useCatalogController()
   const { addToCart } = useCartController()
   const navigate = useNavigate()
 
+  const [product, setProduct] = useState<Product | null>(null)
+  const [carregando, setCarregando] = useState(true)
   const [quantidade, setQuantidade] = useState(1)
   const [erros, setErros] = useState<string[]>([])
   const [sucesso, setSucesso] = useState('')
 
-  const product = findProduct(id)
+  /* RF0015 - dados e disponível em estoque sempre lidos do backend */
+  useEffect(() => {
+    if (!id) {
+      return
+    }
+    let ativo = true
+    productsApi
+      .buscarPorId(id)
+      .then((remoto) => ativo && setProduct(toProduct(remoto)))
+      .catch(() => ativo && setProduct(null))
+      .finally(() => ativo && setCarregando(false))
+    return () => {
+      ativo = false
+    }
+  }, [id])
+
+  async function recarregarProduto() {
+    if (id) {
+      setProduct(toProduct(await productsApi.buscarPorId(id)))
+    }
+  }
+
+  if (carregando) {
+    return (
+      <div className="page" style={{ textAlign: 'center' }}>
+        <p className="eyebrow tracking-luxe">Carregando produto...</p>
+      </div>
+    )
+  }
 
   if (!product) {
     return (
@@ -30,17 +60,29 @@ function ProductDetail() {
     )
   }
 
-  /* RN0044 - o estoque disponível desconta os itens bloqueados em carrinhos */
+  /* RN0031 - o estoque disponível desconta os itens já colocados em carrinhos */
   const disponivel = getAvailableStock(product)
   const indisponivel = !product.ativo || disponivel === 0
 
-  function handleAdd(irParaCarrinho: boolean) {
-    const resultado = addToCart(product!, quantidade)
+  /* RF0031/RF0032 - adiciona ao carrinho com a quantidade escolhida */
+  async function handleAdd(irParaCarrinho: boolean) {
+    const resultado = await addToCart(product!, quantidade)
+
+    if (resultado.precisaLogin) {
+      navigate('/entrar')
+      return
+    }
+
     setErros(resultado.erros)
     setSucesso(resultado.ok ? (resultado.mensagem ?? '') : '')
 
-    if (resultado.ok && irParaCarrinho) {
-      navigate('/carrinho')
+    if (resultado.ok) {
+      setQuantidade(1)
+      if (irParaCarrinho) {
+        navigate('/carrinho')
+      } else {
+        await recarregarProduto()
+      }
     }
   }
 
@@ -117,11 +159,13 @@ function ProductDetail() {
           <hr />
 
           {indisponivel ? (
-            <p className="error-text">
+            <p className="error-text" data-cy="produto-indisponivel">
               {product.ativo ? 'Produto esgotado no momento.' : 'Produto indisponível.'}
             </p>
           ) : (
-            <p style={{ color: 'var(--color-teal)' }}>{disponivel} unidade(s) disponível(is)</p>
+            <p style={{ color: 'var(--color-teal)' }} data-cy="produto-disponivel">
+              {disponivel} unidade(s) disponível(is)
+            </p>
           )}
 
           <div className="row" style={{ marginTop: 'var(--space-4)', flexWrap: 'wrap' }}>
@@ -131,25 +175,32 @@ function ProductDetail() {
                 className="btn-ghost"
                 onClick={() => setQuantidade((q) => Math.max(1, q - 1))}
                 aria-label="Diminuir"
+                data-cy="produto-diminuir"
               >
                 <Minus size={14} />
               </button>
-              <span>{quantidade}</span>
+              <span data-cy="produto-quantidade">{quantidade}</span>
               <button
                 type="button"
                 className="btn-ghost"
                 disabled={quantidade >= disponivel}
                 onClick={() => setQuantidade((q) => Math.min(disponivel, q + 1))}
                 aria-label="Aumentar"
+                data-cy="produto-aumentar"
               >
                 <Plus size={14} />
               </button>
             </div>
 
-            <button onClick={() => handleAdd(false)} disabled={indisponivel}>
+            <button data-cy="produto-adicionar" onClick={() => handleAdd(false)} disabled={indisponivel}>
               Adicionar ao carrinho
             </button>
-            <button className="btn-outline" onClick={() => handleAdd(true)} disabled={indisponivel}>
+            <button
+              data-cy="produto-comprar"
+              className="btn-outline"
+              onClick={() => handleAdd(true)}
+              disabled={indisponivel}
+            >
               Comprar agora
             </button>
           </div>

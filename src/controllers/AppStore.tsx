@@ -1,9 +1,11 @@
-/* Estado central da aplicação (mock em memória).
+/* Estado central da aplicação.
+   O catálogo de produtos vem do backend (GET /api/produtos); os demais dados
+   ainda não migrados continuam em memória, semeados pelo SeedData.
    O Store guarda apenas os dados e os utilitários transversais (log e
    notificação). Toda regra de negócio vive nos Models e é orquestrada pelos
    controllers de domínio (useSessionController, useCatalogController, ...). */
 
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import type {
   Cart,
@@ -28,6 +30,7 @@ import {
   buildSeedStockEntries,
 } from '../models/SeedData'
 import { AppStoreContext, type AppStoreValue } from './AppStoreContext'
+import { productsApi, toProduct } from '../api/productsApi'
 
 const seedProducts = buildSeedProducts()
 const seedCustomers = buildSeedCustomers()
@@ -37,7 +40,7 @@ const seedStockEntries = buildSeedStockEntries(seedProducts)
 export function AppStoreProvider({ children }: { children: ReactNode }) {
   const [customers, setCustomers] = useState<Customer[]>(seedCustomers)
   const [loggedInCustomerId, setLoggedInCustomerId] = useState<string | null>(null)
-  const [products, setProducts] = useState<Product[]>(seedProducts)
+  const [products, setProducts] = useState<Product[]>([])
   const [cart, setCart] = useState<Cart>(emptyCart())
   const [orders, setOrders] = useState<Order[]>(seedOrders)
   const [exchanges, setExchanges] = useState<ExchangeRequest[]>([])
@@ -47,6 +50,24 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   const [systemParams, setSystemParams] = useState<SystemParams>(DEFAULT_SYSTEM_PARAMS)
   const [chatFeedback, setChatFeedback] = useState<FeedbackWeights>({})
   const [preferencias, setPreferencias] = useState<string[]>([])
+
+  const refreshProducts = useCallback(async () => {
+    try {
+      const remotos = await productsApi.buscar({ ativo: true })
+      setProducts(remotos.map(toProduct))
+    } catch {
+      /* backend fora do ar: o catálogo fica vazio em vez de quebrar a aplicação */
+    }
+  }, [])
+
+  useEffect(() => {
+    productsApi
+      .buscar({ ativo: true })
+      .then((remotos) => setProducts(remotos.map(toProduct)))
+      .catch(() => {
+        /* backend fora do ar: o catálogo fica vazio em vez de quebrar a aplicação */
+      })
+  }, [])
 
   /* o usuário logado é derivado da lista de clientes: qualquer alteração no
      cadastro reflete imediatamente na sessão, sem estado duplicado */
@@ -77,6 +98,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     loggedInCustomer,
     products,
     setProducts,
+    refreshProducts,
     cart,
     setCart,
     orders,

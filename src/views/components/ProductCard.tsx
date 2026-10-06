@@ -14,7 +14,12 @@ function ProductCard({ product, nota }: ProductCardProps) {
   const disponivel = getAvailableStock(product)
 
   return (
-    <Link to={`/produtos/${product.id}`} className="product-card" aria-label={product.nome}>
+    <Link
+      to={`/produtos/${product.id}`}
+      className="product-card"
+      aria-label={product.nome}
+      data-cy={`produto-card-${product.id}`}
+    >
       <div className="product-card__image-wrap">
         {product.imagem ? (
           <img src={product.imagem} alt={product.nome} loading="lazy" className="product-card__image" />

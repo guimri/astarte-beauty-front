@@ -25,6 +25,9 @@ export type AppStoreValue = {
   loggedInCustomer: Customer | null
   products: Product[]
   setProducts: Dispatch<SetStateAction<Product[]>>
+  /* recarrega o catálogo do backend (RF0015), ex.: após mexer no carrinho,
+     para refletir o estoque disponível atualizado */
+  refreshProducts: () => Promise<void>
   cart: Cart
   setCart: Dispatch<SetStateAction<Cart>>
   orders: Order[]

@@ -72,6 +72,7 @@ function Products() {
 
       <div className="row" style={{ flexWrap: 'wrap', marginTop: 'var(--space-5)' }}>
         <input
+          data-cy="catalogo-busca"
           value={busca}
           onChange={(e) => setBusca(e.target.value)}
           placeholder="Buscar por nome, marca ou código"
