@@ -1,26 +1,46 @@
-/* RF0025 (visão do cliente), RF0041, RN0043 e acompanhamento de status. */
+/* RF0025 (visão do cliente), RF0041, RN0043 e acompanhamento de status.
+   Os pedidos do cliente logado vêm do backend (GET /pedidos). */
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useSessionController } from '../../controllers/useSessionController'
 import { useSalesController } from '../../controllers/useSalesController'
+import { useAppStore } from '../../controllers/AppStoreContext'
+import { ordersApi, toOrder } from '../../api/ordersApi'
 import Modal from '../components/Modal'
 import Feedback from '../components/Feedback'
 import type { Order } from '../../models/types'
-import { canCancelOrder, canRequestExchange, getExchangeableItems, getStatusTone } from '../../models/OrderModel'
+import { canRequestExchange, getExchangeableItems, getStatusTone } from '../../models/OrderModel'
 import { getExchangeTone } from '../../models/ExchangeModel'
 import { formatBRL, formatDate, formatDateTime } from '../../utils/masks'
 
 function Orders() {
   const { loggedInCustomer } = useSessionController()
-  const { customerOrders, customerExchanges, orderExchanges, cancelOrder, requestExchange } =
-    useSalesController()
+  const { customerOrders, customerExchanges, orderExchanges, requestExchange } = useSalesController()
+  const { setOrders } = useAppStore()
 
   const [pedidoEmTroca, setPedidoEmTroca] = useState<Order | null>(null)
   const [quantidades, setQuantidades] = useState<Record<string, number>>({})
   const [erros, setErros] = useState<string[]>([])
   const [sucesso, setSucesso] = useState('')
   const [detalhes, setDetalhes] = useState<Record<string, boolean>>({})
+
+  /* RF0025 - substitui os pedidos locais do cliente pelos registrados no backend */
+  const clienteId = loggedInCustomer?.id
+  useEffect(() => {
+    if (!clienteId) {
+      return
+    }
+    ordersApi
+      .listar(clienteId)
+      .then((remotos) =>
+        setOrders((prev) => [
+          ...prev.filter((order) => order.customerId !== clienteId),
+          ...remotos.map((remoto) => toOrder(remoto, clienteId)),
+        ])
+      )
+      .catch(() => setErros(['Não foi possível carregar seus pedidos.']))
+  }, [clienteId, setOrders])
 
   if (!loggedInCustomer) {
     return (
@@ -81,7 +101,7 @@ function Orders() {
           const trocasDoPedido = orderExchanges(order.id)
 
           return (
-            <div key={order.id} className="card" style={{ maxWidth: 'none' }}>
+            <div key={order.id} className="card" style={{ maxWidth: 'none' }} data-cy={`pedido-${order.numero}`}>
               <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
                 <div>
                   <p style={{ fontFamily: 'var(--font-display)', fontSize: '1.3rem', margin: 0 }}>
@@ -91,7 +111,10 @@ function Orders() {
                     {formatDate(order.dataCriacao)}
                   </p>
                 </div>
-                <span className={`status-badge tracking-luxe status-badge--${getStatusTone(order.status)}`}>
+                <span
+                  className={`status-badge tracking-luxe status-badge--${getStatusTone(order.status)}`}
+                  data-cy="pedido-status"
+                >
                   {order.status}
                 </span>
               </div>
@@ -134,24 +157,11 @@ function Orders() {
 
               {order.status === 'EM PROCESSAMENTO' && (
                 <p className="eyebrow" style={{ color: 'var(--color-amber)' }}>
-                  Aguardando validação da forma de pagamento pela operadora...
+                  Pedido registrado e em processamento.
                 </p>
               )}
 
               <div className="row" style={{ marginTop: 'var(--space-3)', flexWrap: 'wrap' }}>
-                {canCancelOrder(order) && (
-                  <button
-                    className="btn-outline"
-                    onClick={() => {
-                      const resultado = cancelOrder(order.id)
-                      setErros(resultado.erros)
-                      setSucesso(resultado.ok ? (resultado.mensagem ?? '') : '')
-                    }}
-                  >
-                    Cancelar pedido
-                  </button>
-                )}
-
                 {/* RF0041 / RN0043 - troca somente de itens entregues */}
                 {canRequestExchange(order) && (
                   <button className="btn-outline" onClick={() => abrirTroca(order)}>
@@ -178,8 +188,8 @@ function Orders() {
                         {formatBRL(cupom.valor)}
                       </li>
                     ))}
-                    {order.pagamento.cartoes.map((cartao) => (
-                      <li key={cartao.cartaoId}>
+                    {order.pagamento.cartoes.map((cartao, index) => (
+                      <li key={`${cartao.final}-${index}`}>
                         {cartao.bandeira} •••• {cartao.final} — {formatBRL(cartao.valor)}
                       </li>
                     ))}
