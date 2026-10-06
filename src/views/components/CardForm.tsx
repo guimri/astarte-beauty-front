@@ -21,6 +21,7 @@ function CardForm({ value, onChange }: CardFormProps) {
         <div>
           <label>Número do cartão</label>
           <input
+            data-cy="cartao-numero"
             value={value.numero}
             placeholder="0000 0000 0000 0000"
             onChange={(e) => set('numero', maskCardNumber(e.target.value))}
@@ -29,12 +30,12 @@ function CardForm({ value, onChange }: CardFormProps) {
 
         <div>
           <label>Nome impresso no cartão</label>
-          <input value={value.nomeTitular} onChange={(e) => set('nomeTitular', e.target.value)} />
+          <input data-cy="cartao-nome" value={value.nomeTitular} onChange={(e) => set('nomeTitular', e.target.value)} />
         </div>
 
         <div>
           <label>Bandeira</label>
-          <select value={value.bandeira} onChange={(e) => set('bandeira', e.target.value)}>
+          <select data-cy="cartao-bandeira" value={value.bandeira} onChange={(e) => set('bandeira', e.target.value)}>
             <option value="">Selecione</option>
             {BANDEIRAS.map((bandeira) => (
               <option key={bandeira} value={bandeira}>
@@ -47,6 +48,7 @@ function CardForm({ value, onChange }: CardFormProps) {
         <div>
           <label>Validade</label>
           <input
+            data-cy="cartao-validade"
             value={value.validade}
             placeholder="MM/AAAA"
             onChange={(e) => set('validade', maskValidade(e.target.value))}
@@ -56,6 +58,7 @@ function CardForm({ value, onChange }: CardFormProps) {
         <div>
           <label>Código de segurança</label>
           <input
+            data-cy="cartao-cvv"
             value={value.cvv}
             placeholder="000"
             onChange={(e) => set('cvv', e.target.value.replace(/\D/g, '').slice(0, 4))}
@@ -66,6 +69,7 @@ function CardForm({ value, onChange }: CardFormProps) {
       <label className="row" style={{ marginTop: 'var(--space-4)', marginBottom: 0, width: 'auto' }}>
         <input
           type="checkbox"
+          data-cy="cartao-preferencial"
           checked={value.preferencial}
           onChange={(e) => set('preferencial', e.target.checked)}
         />

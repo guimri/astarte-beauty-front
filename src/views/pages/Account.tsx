@@ -1,7 +1,7 @@
 /* RF0022, RF0026, RF0027, RF0028, RNF0034 e preferências para o motor de
    recomendação (RNF0044-IA). */
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Star, Trash2 } from 'lucide-react'
 import { useSessionController } from '../../controllers/useSessionController'
@@ -12,7 +12,6 @@ import { createEmptyAddress, createEmptyCard } from '../../models/CustomerModel'
 import Feedback from '../components/Feedback'
 import type { Address } from '../../models/types'
 import { CATEGORIAS, GENEROS, INDICACOES_USO, TIPOS_TELEFONE } from '../../models/DomainData'
-import { isCupomValido } from '../../models/PaymentModel'
 import { formatBRL, formatDate, lastDigits, maskDDD, maskPhone } from '../../utils/masks'
 import '../components/Tabs.css'
 import '../components/Checkout.css'
@@ -39,6 +38,7 @@ function Account() {
     addCard,
     setPreferredCard,
     removeCard,
+    refreshProfile,
   } = useSessionController()
   const { preferencias, togglePreferencia } = useSupportController()
 
@@ -56,6 +56,12 @@ function Account() {
   const [enderecoEmEdicao, setEnderecoEmEdicao] = useState<Address | null>(null)
   const [novoCartao, setNovoCartao] = useState(createEmptyCard())
   const [formCartaoAberto, setFormCartaoAberto] = useState(false)
+
+  /* o perfil (endereços, cartões e cupons) é sempre relido do backend ao abrir a conta */
+  useEffect(() => {
+    refreshProfile()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   if (!loggedInCustomer) {
     return (
@@ -86,11 +92,11 @@ function Account() {
     setEditandoDados(true)
   }
 
-  function salvarDados(event: React.FormEvent) {
+  async function salvarDados(event: React.FormEvent) {
     event.preventDefault()
     limparMensagens()
 
-    const resultado = updateCustomer(loggedInCustomer!.id, {
+    const resultado = await updateCustomer(loggedInCustomer!.id, {
       nome: form.nome,
       email: form.email,
       genero: form.genero,
@@ -102,11 +108,11 @@ function Account() {
     setEditandoDados(!resultado.ok)
   }
 
-  function salvarSenha(event: React.FormEvent) {
+  async function salvarSenha(event: React.FormEvent) {
     event.preventDefault()
     limparMensagens()
 
-    const resultado = changePassword(loggedInCustomer!.id, senhaAtual, novaSenha, confirmacao)
+    const resultado = await changePassword(loggedInCustomer!.id, senhaAtual, novaSenha, confirmacao)
     setErros(resultado.erros)
 
     if (resultado.ok) {
@@ -117,14 +123,14 @@ function Account() {
     }
   }
 
-  function salvarEndereco(event: React.FormEvent) {
+  async function salvarEndereco(event: React.FormEvent) {
     event.preventDefault()
     limparMensagens()
 
     const existente = loggedInCustomer!.enderecos.some((item) => item.id === enderecoEmEdicao!.id)
-    const resultado = existente
+    const resultado = await (existente
       ? updateAddress(loggedInCustomer!.id, enderecoEmEdicao!)
-      : addAddress(loggedInCustomer!.id, enderecoEmEdicao!)
+      : addAddress(loggedInCustomer!.id, enderecoEmEdicao!))
 
     setErros(resultado.erros)
 
@@ -134,11 +140,11 @@ function Account() {
     }
   }
 
-  function salvarCartao(event: React.FormEvent) {
+  async function salvarCartao(event: React.FormEvent) {
     event.preventDefault()
     limparMensagens()
 
-    const resultado = addCard(loggedInCustomer!.id, novoCartao)
+    const resultado = await addCard(loggedInCustomer!.id, novoCartao)
     setErros(resultado.erros)
 
     if (resultado.ok) {
@@ -148,8 +154,8 @@ function Account() {
     }
   }
 
-  const cuponsDisponiveis = loggedInCustomer.cupons.filter((cupom) => isCupomValido(cupom))
-  const cuponsIndisponiveis = loggedInCustomer.cupons.filter((cupom) => !isCupomValido(cupom))
+  /* a API devolve apenas os cupons do cliente ainda não usados e dentro da validade */
+  const cuponsDisponiveis = loggedInCustomer.cupons
 
   return (
     <div className="page">
@@ -163,6 +169,7 @@ function Account() {
         {ABAS.map((item) => (
           <button
             key={item.id}
+            data-cy={`conta-aba-${item.id}`}
             className={aba === item.id ? 'tabs__trigger tabs__trigger--active' : 'tabs__trigger'}
             onClick={() => {
               setAba(item.id)
@@ -288,7 +295,7 @@ function Account() {
         <div style={{ marginTop: 'var(--space-4)' }}>
           <div className="stack">
             {loggedInCustomer.enderecos.map((endereco) => (
-              <div key={endereco.id} className="card" style={{ maxWidth: 'none' }}>
+              <div key={endereco.id} className="card" style={{ maxWidth: 'none' }} data-cy="conta-endereco">
                 <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
                   <div>
                     <strong>{endereco.nomeEndereco}</strong>
@@ -317,9 +324,9 @@ function Account() {
                     </button>
                     <button
                       className="btn-ghost"
-                      onClick={() => {
+                      onClick={async () => {
                         limparMensagens()
-                        const resultado = removeAddress(loggedInCustomer.id, endereco.id)
+                        const resultado = await removeAddress(loggedInCustomer.id, endereco.id)
                         setErros(resultado.erros)
                         setSucesso(resultado.ok ? (resultado.mensagem ?? '') : '')
                       }}
@@ -365,7 +372,7 @@ function Account() {
             {loggedInCustomer.cartoes.length === 0 && <p>Nenhum cartão cadastrado.</p>}
 
             {loggedInCustomer.cartoes.map((cartao) => (
-              <div key={cartao.id} className="card" style={{ maxWidth: 'none' }}>
+              <div key={cartao.id} className="card" style={{ maxWidth: 'none' }} data-cy="conta-cartao">
                 <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
                   <div>
                     <strong>
@@ -383,9 +390,10 @@ function Account() {
                     {!cartao.preferencial && (
                       <button
                         className="btn-ghost"
-                        onClick={() => {
+                        onClick={async () => {
                           limparMensagens()
-                          const resultado = setPreferredCard(loggedInCustomer.id, cartao.id)
+                          const resultado = await setPreferredCard(loggedInCustomer.id, cartao.id)
+                          setErros(resultado.erros)
                           setSucesso(resultado.mensagem ?? '')
                         }}
                       >
@@ -394,9 +402,10 @@ function Account() {
                     )}
                     <button
                       className="btn-ghost"
-                      onClick={() => {
+                      onClick={async () => {
                         limparMensagens()
-                        const resultado = removeCard(loggedInCustomer.id, cartao.id)
+                        const resultado = await removeCard(loggedInCustomer.id, cartao.id)
+                        setErros(resultado.erros)
                         setSucesso(resultado.mensagem ?? '')
                       }}
                     >
@@ -440,7 +449,7 @@ function Account() {
           {cuponsDisponiveis.length === 0 && <p>Nenhum cupom disponível.</p>}
           <ul>
             {cuponsDisponiveis.map((cupom) => (
-              <li key={cupom.id}>
+              <li key={cupom.id} data-cy={`conta-cupom-${cupom.codigo}`}>
                 <strong>{cupom.codigo}</strong> — cupom de{' '}
                 {cupom.tipo === 'TROCA' ? 'troca' : 'promoção'} —{' '}
                 <span className="price">{formatBRL(cupom.valor)}</span> · válido até{' '}
@@ -449,15 +458,6 @@ function Account() {
             ))}
           </ul>
 
-          <h4>Já utilizados ou expirados</h4>
-          {cuponsIndisponiveis.length === 0 && <p>Nenhum cupom nesta situação.</p>}
-          <ul>
-            {cuponsIndisponiveis.map((cupom) => (
-              <li key={cupom.id} style={{ color: 'var(--color-muted-foreground)' }}>
-                {cupom.codigo} — {formatBRL(cupom.valor)} ({cupom.usado ? 'utilizado' : 'expirado'})
-              </li>
-            ))}
-          </ul>
         </div>
       )}
 
