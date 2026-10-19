@@ -1,5 +1,6 @@
 import './commands'
 import './vendas'
+import './posvenda'
 
 const COMMAND_DELAY_MS = 400
 

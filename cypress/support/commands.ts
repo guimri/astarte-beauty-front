@@ -57,8 +57,8 @@ function clienteValidoPadrao(sufixo: string): ClienteApiPayload {
   }
 }
 
-Cypress.Commands.add('getBySel', (seletor: string) => {
-  return cy.get(`[data-cy="${seletor}"]`)
+Cypress.Commands.add('getBySel', (seletor: string, opcoes?: Partial<Cypress.Timeoutable>) => {
+  return cy.get(`[data-cy="${seletor}"]`, opcoes)
 })
 
 Cypress.Commands.add('login', (email: string, senha: string) => {
@@ -102,7 +102,7 @@ declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace Cypress {
     interface Chainable {
-      getBySel(seletor: string): Chainable<JQuery<HTMLElement>>
+      getBySel(seletor: string, opcoes?: Partial<Timeoutable>): Chainable<JQuery<HTMLElement>>
       login(email: string, senha: string): Chainable<void>
       loginComoAdmin(): Chainable<void>
       irParaListaDeClientes(): Chainable<void>

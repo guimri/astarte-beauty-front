@@ -2,9 +2,9 @@ import { defineConfig } from 'cypress'
 import { Client } from 'pg'
 import { randomUUID } from 'node:crypto'
 
-/* Banco do docker-compose do backend. Usado só para carregar cupons de troca e
-   promocionais antes dos testes de compra: a geração de cupons está fora do
-   escopo desta fase, e a entrega permite que eles sejam carregados na base. */
+/* Banco do docker-compose do backend. Usado só no arrange dos testes: carregar
+   cupons promocionais (permitido na entrega) e simular a passagem do tempo no
+   carrinho e mudanças de estoque físico. */
 const DB = {
   host: 'localhost',
   port: 5432,
@@ -42,6 +42,36 @@ export default defineConfig({
               [id, clienteId, tipo, codigo, valor]
             )
             return { id, codigo, tipo, valor }
+          } finally {
+            await client.end()
+          }
+        },
+
+        /* RN0044 / RN0045 - simula a passagem do tempo no carrinho: recua a data
+           de inclusão dos itens. O recuo é relativo ao valor gravado porque o
+           relógio do container do Postgres (UTC) difere do horário da aplicação. */
+        async envelhecerCarrinho({ clienteId, minutos }: { clienteId: string; minutos: number }) {
+          const client = new Client(DB)
+          await client.connect()
+          try {
+            await client.query(
+              `update cart_items set adicionado_em = adicionado_em - make_interval(mins => $2) where customer_id = $1`,
+              [clienteId, minutos]
+            )
+            return null
+          } finally {
+            await client.end()
+          }
+        },
+
+        /* RN0032 - simula uma mudança no estoque físico do produto (ajuste de
+           inventário) depois de o cliente ter colocado o item no carrinho */
+        async definirEstoque({ produtoId, estoque }: { produtoId: string; estoque: number }) {
+          const client = new Client(DB)
+          await client.connect()
+          try {
+            await client.query('update products set estoque = $2 where id = $1', [produtoId, estoque])
+            return null
           } finally {
             await client.end()
           }
