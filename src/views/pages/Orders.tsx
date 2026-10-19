@@ -1,5 +1,6 @@
 /* RF0025 (visão do cliente), RF0041, RN0043 e acompanhamento de status.
-   Os pedidos do cliente logado vêm do backend (GET /pedidos). */
+   Os pedidos e as trocas do cliente logado vêm do backend; a solicitação de
+   troca (RF0041) é registrada na API, que valida a RN0043. */
 
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -7,6 +8,8 @@ import { useSessionController } from '../../controllers/useSessionController'
 import { useSalesController } from '../../controllers/useSalesController'
 import { useAppStore } from '../../controllers/AppStoreContext'
 import { ordersApi, toOrder } from '../../api/ordersApi'
+import { exchangesApi, toExchange } from '../../api/exchangesApi'
+import { mensagemDoErro } from '../../api/http'
 import Modal from '../components/Modal'
 import Feedback from '../components/Feedback'
 import type { Order } from '../../models/types'
@@ -16,31 +19,41 @@ import { formatBRL, formatDate, formatDateTime } from '../../utils/masks'
 
 function Orders() {
   const { loggedInCustomer } = useSessionController()
-  const { customerOrders, customerExchanges, orderExchanges, requestExchange } = useSalesController()
-  const { setOrders } = useAppStore()
+  const { customerOrders, customerExchanges, orderExchanges } = useSalesController()
+  const { setOrders, setExchanges } = useAppStore()
 
   const [pedidoEmTroca, setPedidoEmTroca] = useState<Order | null>(null)
   const [quantidades, setQuantidades] = useState<Record<string, number>>({})
   const [erros, setErros] = useState<string[]>([])
   const [sucesso, setSucesso] = useState('')
   const [detalhes, setDetalhes] = useState<Record<string, boolean>>({})
+  const [enviando, setEnviando] = useState(false)
+  const [versao, setVersao] = useState(0) // força a releitura após uma solicitação
 
-  /* RF0025 - substitui os pedidos locais do cliente pelos registrados no backend */
+  /* RF0025 - substitui os pedidos e trocas locais do cliente pelos registrados no backend */
   const clienteId = loggedInCustomer?.id
+  /* acompanha as mudanças de status feitas pela operadora e pelo administrador */
   useEffect(() => {
     if (!clienteId) {
       return
     }
-    ordersApi
-      .listar(clienteId)
-      .then((remotos) =>
-        setOrders((prev) => [
-          ...prev.filter((order) => order.customerId !== clienteId),
-          ...remotos.map((remoto) => toOrder(remoto, clienteId)),
-        ])
-      )
-      .catch(() => setErros(['Não foi possível carregar seus pedidos.']))
-  }, [clienteId, setOrders])
+    const carregar = () =>
+      Promise.all([ordersApi.listar(clienteId), exchangesApi.listarDoCliente(clienteId)])
+        .then(([pedidosRemotos, trocasRemotas]) => {
+          setOrders((prev) => [
+            ...prev.filter((order) => order.customerId !== clienteId),
+            ...pedidosRemotos.map((remoto) => toOrder(remoto, clienteId)),
+          ])
+          setExchanges((prev) => [
+            ...prev.filter((troca) => troca.customerId !== clienteId),
+            ...trocasRemotas.map(toExchange),
+          ])
+        })
+        .catch(() => setErros(['Não foi possível carregar seus pedidos.']))
+    carregar()
+    const timer = window.setInterval(carregar, 10000)
+    return () => window.clearInterval(timer)
+  }, [clienteId, versao, setOrders, setExchanges])
 
   if (!loggedInCustomer) {
     return (
@@ -64,24 +77,34 @@ function Orders() {
     setPedidoEmTroca(order)
   }
 
-  function confirmarTroca() {
+  /* RF0041 - envia os itens e quantidades escolhidos; RN0043 validada na API */
+  async function confirmarTroca() {
     if (!pedidoEmTroca) {
       return
     }
 
-    const selecao = Object.entries(quantidades).map(([productId, quantidade]) => ({
-      productId,
-      quantidade,
-    }))
+    const selecao = Object.entries(quantidades)
+      .filter(([, quantidade]) => quantidade > 0)
+      .map(([productId, quantidade]) => ({ productId, quantidade }))
 
-    const resultado = requestExchange(pedidoEmTroca.id, selecao)
+    if (selecao.length === 0) {
+      setErros(['Selecione ao menos um item e a quantidade a trocar.'])
+      return
+    }
 
-    if (resultado.ok) {
+    setEnviando(true)
+    try {
+      const troca = await exchangesApi.solicitar(loggedInCustomer!.id, pedidoEmTroca.id, selecao)
       setPedidoEmTroca(null)
-      setSucesso(resultado.mensagem ?? '')
       setErros([])
-    } else {
-      setErros(resultado.erros)
+      setSucesso(
+        `Solicitação ${troca.numero} registrada com status EM TROCA. Aguarde a autorização do administrador.`
+      )
+      setVersao((v) => v + 1)
+    } catch (erro) {
+      setErros([mensagemDoErro(erro)])
+    } finally {
+      setEnviando(false)
     }
   }
 
@@ -145,6 +168,7 @@ function Orders() {
               {order.pagamento.autorizacao && (
                 <p
                   className="eyebrow"
+                  data-cy="pedido-autorizacao"
                   style={{
                     color: order.pagamento.autorizacao.aprovado
                       ? 'var(--color-success)'
@@ -164,13 +188,14 @@ function Orders() {
               <div className="row" style={{ marginTop: 'var(--space-3)', flexWrap: 'wrap' }}>
                 {/* RF0041 / RN0043 - troca somente de itens entregues */}
                 {canRequestExchange(order) && (
-                  <button className="btn-outline" onClick={() => abrirTroca(order)}>
+                  <button className="btn-outline" onClick={() => abrirTroca(order)} data-cy="pedido-solicitar-troca">
                     Solicitar troca de itens
                   </button>
                 )}
 
                 <button
                   className="btn-ghost"
+                  data-cy="pedido-detalhes"
                   onClick={() => setDetalhes((prev) => ({ ...prev, [order.id]: !prev[order.id] }))}
                 >
                   {detalhes[order.id] ? 'Ocultar detalhes' : 'Ver detalhes'}
@@ -199,7 +224,7 @@ function Orders() {
                   </ul>
 
                   <p className="eyebrow tracking-luxe">Histórico de status</p>
-                  <ul style={{ fontSize: '0.85rem' }}>
+                  <ul style={{ fontSize: '0.85rem' }} data-cy="pedido-historico">
                     {order.historico.map((evento, index) => (
                       <li key={`${evento.status}-${index}`}>
                         {evento.status} — {formatDateTime(evento.data)} ({evento.responsavel})
@@ -229,7 +254,7 @@ function Orders() {
       {trocas.length > 0 && (
         <>
           <h2 style={{ marginTop: 'var(--space-7)' }}>Minhas trocas</h2>
-          <table className="admin-table" style={{ marginTop: 'var(--space-4)' }}>
+          <table className="admin-table" style={{ marginTop: 'var(--space-4)' }} data-cy="minhas-trocas">
             <thead>
               <tr>
                 <th>Troca</th>
@@ -241,7 +266,7 @@ function Orders() {
             </thead>
             <tbody>
               {trocas.map((troca) => (
-                <tr key={troca.id}>
+                <tr key={troca.id} data-cy={`troca-${troca.numero}`}>
                   <td>{troca.numero}</td>
                   <td>{troca.orderNumero}</td>
                   <td>
@@ -253,7 +278,10 @@ function Orders() {
                   </td>
                   <td className="price">{formatBRL(troca.valor)}</td>
                   <td>
-                    <span className={`status-badge status-badge--${getExchangeTone(troca.status)}`}>
+                    <span
+                      className={`status-badge status-badge--${getExchangeTone(troca.status)}`}
+                      data-cy="troca-status"
+                    >
                       {troca.status}
                     </span>
                   </td>
@@ -274,7 +302,9 @@ function Orders() {
               <button className="btn-outline" onClick={() => setPedidoEmTroca(null)}>
                 Cancelar
               </button>
-              <button onClick={confirmarTroca}>Solicitar troca</button>
+              <button onClick={confirmarTroca} disabled={enviando} data-cy="troca-confirmar">
+                Solicitar troca
+              </button>
             </>
           }
         >
@@ -288,7 +318,7 @@ function Orders() {
               const disponivel = item.quantidade - item.quantidadeTrocada
 
               return (
-                <div key={item.productId} className="checkout-option">
+                <div key={item.productId} className="checkout-option" data-cy={`troca-item-${item.productId}`}>
                   <span style={{ flex: 1 }}>
                     <strong>{item.nome}</strong>
                     <span className="checkout-option__detail">
@@ -303,6 +333,7 @@ function Orders() {
                     max={disponivel}
                     value={quantidades[item.productId] ?? 0}
                     style={{ maxWidth: 90, marginBottom: 0 }}
+                    data-cy="troca-quantidade"
                     onChange={(e) =>
                       setQuantidades((prev) => ({
                         ...prev,
@@ -315,7 +346,9 @@ function Orders() {
             })}
           </div>
 
-          <Feedback erros={erros} />
+          <div data-cy="troca-erros">
+            <Feedback erros={erros} />
+          </div>
         </Modal>
       )}
     </div>

@@ -38,6 +38,7 @@ export type RemoteOrder = {
     categorias: string[]
     precoUnitario: number
     quantidade: number
+    quantidadeTrocada: number
   }[]
   enderecoEntrega: {
     nomeEndereco: string
@@ -60,6 +61,11 @@ export type RemoteOrder = {
   status: string
   dataCriacao: string
   historico: { status: string; data: string; responsavel: string }[]
+  /* RN0037/RN0038 - retorno da validação do pagamento (vazio enquanto EM PROCESSAMENTO) */
+  autorizacao?: { aprovado: boolean; mensagem: string; data: string }
+  clienteId: string
+  clienteNome: string
+  clienteEmail: string
 }
 
 /* O enum do backend usa underscore (EM_PROCESSAMENTO); a interface e o DRS
@@ -74,7 +80,7 @@ export function toOrder(remoto: RemoteOrder, customerId: string): Order {
     id: remoto.id,
     numero: remoto.numero,
     customerId,
-    itens: remoto.itens.map((item) => ({ ...item, quantidadeTrocada: 0 })),
+    itens: remoto.itens.map((item) => ({ ...item, quantidadeTrocada: item.quantidadeTrocada ?? 0 })),
     enderecoEntrega: { ...remoto.enderecoEntrega, id: '', tipos: ['ENTREGA'] },
     subtotal: remoto.subtotal,
     frete: remoto.frete,
@@ -88,6 +94,7 @@ export function toOrder(remoto: RemoteOrder, customerId: string): Order {
         valor: cartao.valor,
       })),
       cupomTrocaGeradoId: remoto.cupomTrocaGerado?.id,
+      autorizacao: remoto.autorizacao,
     },
     status: toOrderStatus(remoto.status),
     dataCriacao: remoto.dataCriacao,
@@ -105,8 +112,21 @@ export const shippingApi = {
     http.get<ShippingQuote>(`${base(clienteId)}/frete?cep=${encodeURIComponent(cep)}`),
 }
 
+/* RF0039 / RF0040 - gestão das vendas pelo administrador */
+export const adminOrdersApi = {
+  listar: (status?: string) =>
+    http.get<RemoteOrder[]>(`/api/admin/pedidos${status ? `?status=${status.replace(/ /g, '_')}` : ''}`),
+
+  despachar: (pedidoId: string) => http.patch<RemoteOrder>(`/api/admin/pedidos/${pedidoId}/despacho`),
+
+  confirmarEntrega: (pedidoId: string) => http.patch<RemoteOrder>(`/api/admin/pedidos/${pedidoId}/entrega`),
+}
+
 export const ordersApi = {
   listar: (clienteId: string) => http.get<RemoteOrder[]>(`${base(clienteId)}/pedidos`),
+
+  buscarPorId: (clienteId: string, pedidoId: string) =>
+    http.get<RemoteOrder>(`${base(clienteId)}/pedidos/${pedidoId}`),
 
   /* RF0033/RF0038 */
   finalizar: (clienteId: string, payload: CheckoutPayload) =>
