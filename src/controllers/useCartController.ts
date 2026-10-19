@@ -2,13 +2,16 @@
    RF0031, RF0032, RN0031. O carrinho fica no servidor, vinculado ao cliente
    logado; a validação de estoque disponível (RN0031) é feita na API e a
    mensagem de erro dela é exibida na tela.
-   O bloqueio com prazo e a expiração dos itens (RN0032, RN0044, RN0045,
-   RNF0042) ficam para a próxima fase. */
+   RN0044 / RN0045 - o bloqueio dos itens tem prazo, contado do último item
+   incluído; a API avisa antes do fim e, ao expirar, retira os itens.
+   RNF0042 - itens retirados por expiração continuam listados e bloqueiam a
+   compra até serem adicionados novamente ou dispensados.
+   RN0032 - mudanças de estoque desde a adição chegam como avisos. */
 
 import { useCallback } from 'react'
 import { useAppStore } from './AppStoreContext'
 import type { Product } from '../models/types'
-import { calculateCartTotal, countCartItems, emptyCart } from '../models/CartModel'
+import { calculateCartTotal, countCartItems, emptyCart, minutesToExpire } from '../models/CartModel'
 import { cartApi, toCart, type RemoteCart } from '../api/cartApi'
 import { mensagemDoErro } from '../api/http'
 import type { ActionResult } from './useSessionController'
@@ -58,16 +61,33 @@ export function useCartController() {
     return executar((id) => cartApi.remover(id, productId), 'Item removido do carrinho.')
   }
 
-  /* carrega o carrinho do cliente logado (ou esvazia a visão local no logout) */
-  const loadCart = useCallback(async () => {
+  /* RNF0042 - adiciona novamente um item retirado do carrinho */
+  function readicionarItem(productId: string, nome: string, quantidade: number) {
+    return executar(
+      (id) => cartApi.adicionar(id, productId, quantidade),
+      `${quantidade} unidade(s) de ${nome} adicionada(s) novamente ao carrinho.`
+    )
+  }
+
+  /* RNF0042 - dispensa a lista de itens retirados */
+  function dispensarRemovidos() {
+    return executar((id) => cartApi.dispensarRemovidos(id), 'Lista de itens retirados dispensada.')
+  }
+
+  /* carrega o carrinho do cliente logado (ou esvazia a visão local no logout).
+     Devolve os avisos de mudança de estoque aplicados nesta consulta (RN0032). */
+  const loadCart = useCallback(async (revalidar = true): Promise<string[]> => {
     if (!clienteId) {
       setCart(emptyCart())
-      return
+      return []
     }
     try {
-      setCart(toCart(await cartApi.listar(clienteId)))
+      const remoto = await cartApi.listar(clienteId, revalidar)
+      setCart(toCart(remoto))
+      return remoto.avisos ?? []
     } catch {
       setCart(emptyCart())
+      return []
     }
   }, [clienteId, setCart])
 
@@ -76,7 +96,13 @@ export function useCartController() {
     itens: cart.itens,
     total: calculateCartTotal(cart),
     quantidadeItens: countCartItems(cart),
+    removidos: cart.removidos,
+    minutosParaExpirar: minutesToExpire(cart),
+    /* RNF0042 - a compra fica bloqueada enquanto houver itens retirados por expiração */
+    compraBloqueada: cart.removidos.some((item) => item.motivo === 'EXPIRADO'),
     addToCart,
+    readicionarItem,
+    dispensarRemovidos,
     updateQuantity,
     removeFromCart,
     loadCart,

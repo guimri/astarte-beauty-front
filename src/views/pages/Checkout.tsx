@@ -329,6 +329,8 @@ function Checkout() {
       await Promise.all([loadCart(), refreshProfile(), refreshProducts()])
     } catch (erro) {
       setErros([mensagemDoErro(erro)])
+      /* RN0032 / RN0044 - o carrinho pode ter mudado (estoque ou expiração) */
+      await loadCart()
     } finally {
       setEnviando(false)
     }
