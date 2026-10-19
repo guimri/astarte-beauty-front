@@ -2,12 +2,13 @@
    RN0044 (prazo de bloqueio e aviso), RN0034 (valor mínimo por cartão) e
    RN0072 (período de análise). */
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useSupportController } from '../../../controllers/useSupportController'
 import Feedback from '../../components/Feedback'
 import type { SystemParams } from '../../../models/types'
 import { GRUPOS_PRECIFICACAO, FORNECEDORES, CATEGORIAS, BANDEIRAS } from '../../../models/DomainData'
 import '../../components/Checkout.css'
+import { paramsApi } from '../../../api/supportApi'
 
 function AdminParams() {
   const { systemParams, updateSystemParams } = useSupportController()
@@ -16,13 +17,21 @@ function AdminParams() {
   const [erros, setErros] = useState<string[]>([])
   const [sucesso, setSucesso] = useState('')
 
+  /* os parâmetros vigentes ficam no backend */
+  useEffect(() => {
+    paramsApi
+      .consultar()
+      .then(setForm)
+      .catch(() => setErros(['Não foi possível carregar os parâmetros do sistema.']))
+  }, [])
+
   function set<K extends keyof SystemParams>(campo: K, valor: SystemParams[K]) {
     setForm((prev) => ({ ...prev, [campo]: valor }))
   }
 
-  function salvar(event: React.FormEvent) {
+  async function salvar(event: React.FormEvent) {
     event.preventDefault()
-    const resultado = updateSystemParams(form)
+    const resultado = await updateSystemParams(form)
     setErros(resultado.erros)
     setSucesso(resultado.ok ? (resultado.mensagem ?? '') : '')
   }
@@ -51,6 +60,7 @@ function AdminParams() {
             <input
               type="number"
               min={1}
+              data-cy="param-prazo-bloqueio"
               value={form.prazoBloqueioCarrinhoMinutos}
               onChange={(e) => set('prazoBloqueioCarrinhoMinutos', Number(e.target.value))}
             />
@@ -62,6 +72,7 @@ function AdminParams() {
             <input
               type="number"
               min={1}
+              data-cy="param-aviso-expiracao"
               value={form.avisoAntesExpiracaoMinutos}
               onChange={(e) => set('avisoAntesExpiracaoMinutos', Number(e.target.value))}
             />
@@ -105,7 +116,7 @@ function AdminParams() {
 
         <Feedback erros={erros} sucesso={sucesso} />
 
-        <button type="submit" style={{ marginTop: 'var(--space-4)' }}>
+        <button data-cy="param-salvar" type="submit" style={{ marginTop: 'var(--space-4)' }}>
           Salvar parâmetros
         </button>
       </form>

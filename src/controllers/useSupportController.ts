@@ -17,6 +17,8 @@ import {
 } from '../models/RecommendationModel'
 import { generateBotResponse, type ChatContext } from '../models/ChatbotModel'
 import type { ActionResult } from './useSessionController'
+import { notificationsApi, paramsApi } from '../api/supportApi'
+import { mensagemDoErro } from '../api/http'
 
 export function useSupportController() {
   const {
@@ -32,7 +34,6 @@ export function useSupportController() {
     loggedInCustomer,
     products,
     orders,
-    log,
   } = useAppStore()
 
   const minhasNotificacoes = loggedInCustomer
@@ -42,6 +43,9 @@ export function useSupportController() {
   function markNotificationsRead() {
     if (loggedInCustomer) {
       setNotifications((prev) => applyMarkAllAsRead(prev, loggedInCustomer.id))
+      notificationsApi.marcarComoLidas(loggedInCustomer.id).catch(() => {
+        /* a marcação local vale até a próxima leitura da API */
+      })
     }
   }
 
@@ -49,7 +53,7 @@ export function useSupportController() {
     return filterLogs(logs, filtro)
   }
 
-  function updateSystemParams(params: SystemParams): ActionResult {
+  async function updateSystemParams(params: SystemParams): Promise<ActionResult> {
     const erros: string[] = []
 
     if (params.precoMinimoInativacao < 0) erros.push('O preço mínimo de inativação não pode ser negativo.')
@@ -68,10 +72,12 @@ export function useSupportController() {
       return { ok: false, erros }
     }
 
-    setSystemParams(params)
-    log('Parâmetros', 'ALTERACAO', 'Alteração dos parâmetros do sistema', params)
-
-    return { ok: true, erros: [], mensagem: 'Parâmetros atualizados.' }
+    try {
+      setSystemParams(await paramsApi.alterar(params)) // log registrado no backend (RNF0012)
+      return { ok: true, erros: [], mensagem: 'Parâmetros atualizados.' }
+    } catch (erro) {
+      return { ok: false, erros: [mensagemDoErro(erro)] }
+    }
   }
 
   /* RNF0044-IA - recomendações personalizadas e conversa com o assistente */

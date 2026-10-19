@@ -59,13 +59,14 @@ function Header() {
                 className="btn-ghost site-header__icon-link"
                 onClick={alternarPainel}
                 aria-label="Notificações"
+                data-cy="header-notificacoes"
               >
                 <Bell size={18} />
                 {naoLidas > 0 && <span className="site-header__badge">{naoLidas}</span>}
               </button>
 
               {painelAberto && (
-                <div className="notification-panel">
+                <div className="notification-panel" data-cy="notificacoes-painel">
                   <p className="eyebrow tracking-luxe" style={{ margin: 0 }}>
                     Notificações
                   </p>
@@ -79,7 +80,7 @@ function Header() {
 
                   <div className="stack">
                     {notificacoes.slice(0, 8).map((notificacao) => (
-                      <div key={notificacao.id} className="notification-item">
+                      <div key={notificacao.id} className="notification-item" data-cy="notificacao-item">
                         <strong>{notificacao.titulo}</strong>
                         <span className="checkout-option__detail">{notificacao.mensagem}</span>
                         <span className="eyebrow">{formatDateTime(notificacao.data)}</span>
