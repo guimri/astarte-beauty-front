@@ -234,6 +234,11 @@ describe('Pós-venda - Trocas e cupom de troca', () => {
             cy.contains('Solicitação cobre a compra inteira.').should('be.visible')
             cy.getBySel('admin-troca-autorizar').click()
           })
+          // só consulta a API depois que a tela confirmou a autorização (o PATCH já terminou)
+          cy.getBySel('feedback-sucesso').should('have.text', `Troca ${numeroTroca} autorizada. O cliente foi notificado.`)
+          cy.getBySel(`admin-troca-${numeroTroca}`)
+            .find('[data-cy="admin-troca-status"]')
+            .should('have.text', 'TROCA AUTORIZADA')
           cy.consultarPedidoViaApi(cliente.id, pedido.id).its('status').should('eq', 'TROCA_AUTORIZADA')
 
           cy.getBySel(`admin-troca-${numeroTroca}`).find('[data-cy="admin-troca-receber"]').click()
