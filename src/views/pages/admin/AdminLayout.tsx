@@ -13,8 +13,8 @@ import {
 import { useSessionController } from '../../../controllers/useSessionController'
 import '../../components/AdminLayout.css'
 
-const links = [
-  { to: '/admin/analise', label: 'Dashboard', icon: BarChart3 },
+const LINKS = [
+  { to: '/admin/analise', label: 'Análise de vendas', icon: BarChart3 },
   { to: '/admin/produtos', label: 'Produtos', icon: Package },
   { to: '/admin/estoque', label: 'Estoque', icon: Boxes },
   { to: '/admin/vendas', label: 'Vendas', icon: ShoppingCart },
@@ -26,6 +26,8 @@ const links = [
 
 function AdminLayout() {
   const { loggedInCustomer } = useSessionController()
+  /* RF0055 - a análise de vendas é exclusiva do perfil administrador */
+  const links = LINKS.filter(({ to }) => to !== '/admin/analise' || loggedInCustomer?.perfil === 'ADMINISTRADOR')
 
   return (
     <div className="admin-layout">
