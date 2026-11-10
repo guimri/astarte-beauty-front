@@ -35,3 +35,7 @@ Thumbs.db
 # Cache do TypeScript/Vite
 *.tsbuildinfo
 .vite/
+
+# Artefatos gerados pelo Cypress (prints de falhas e vídeos)
+cypress/screenshots/
+cypress/videos/
