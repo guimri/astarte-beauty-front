@@ -21,6 +21,23 @@ export type CartActionResult = ActionResult & { precisaLogin?: boolean }
 const sucesso = (mensagem?: string): CartActionResult => ({ ok: true, erros: [], mensagem })
 const falha = (erros: string[]): CartActionResult => ({ ok: false, erros })
 
+/* RN0032 - a revalidação aplica e devolve as mudanças de estoque uma única vez.
+   Se o carrinho for aberto de novo enquanto uma revalidação está em andamento
+   (ex.: montagem dupla do React em desenvolvimento), a mesma resposta é
+   reaproveitada, para que os avisos não fiquem com uma requisição tardia. */
+let revalidacaoEmAndamento: { clienteId: string; resposta: Promise<RemoteCart> } | null = null
+
+function revalidarUmaVez(clienteId: string): Promise<RemoteCart> {
+  if (revalidacaoEmAndamento?.clienteId === clienteId) {
+    return revalidacaoEmAndamento.resposta
+  }
+  const resposta = cartApi.listar(clienteId, true).finally(() => {
+    revalidacaoEmAndamento = null
+  })
+  revalidacaoEmAndamento = { clienteId, resposta }
+  return resposta
+}
+
 export function useCartController() {
   const { cart, setCart, loggedInCustomer, refreshProducts } = useAppStore()
   const clienteId = loggedInCustomer?.id ?? null
@@ -82,7 +99,7 @@ export function useCartController() {
       return []
     }
     try {
-      const remoto = await cartApi.listar(clienteId, revalidar)
+      const remoto = await (revalidar ? revalidarUmaVez(clienteId) : cartApi.listar(clienteId, false))
       setCart(toCart(remoto))
       return remoto.avisos ?? []
     } catch {
