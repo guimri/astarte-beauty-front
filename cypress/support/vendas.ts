@@ -18,6 +18,7 @@ export type CupomTeste = { id: string; codigo: string; tipo: 'TROCA' | 'PROMOCIO
 
 export type ProdutoTesteOpcoes = {
   nome?: string
+  categorias?: string[] // RN0012 - padrão: Skincare
   custo: number // preço de venda = custo + 60% (grupo "Linha Essencial", RF0052)
   estoque: number // 0 = sem entrada em estoque
   pesoGramas?: number
@@ -65,7 +66,7 @@ Cypress.Commands.add('criarProdutoViaApi', (opcoes: ProdutoTesteOpcoes) => {
           body: {
             nome: opcoes.nome ?? `Sérum Teste ${sufixo}`,
             marca: 'Astarte',
-            categorias: ['Skincare'],
+            categorias: opcoes.categorias ?? ['Skincare'],
             tipoProduto: 'Sérum',
             fabricante: 'Astarte Labs',
             descricao: 'Produto criado pelos testes automatizados.',

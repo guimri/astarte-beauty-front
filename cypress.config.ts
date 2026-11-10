@@ -64,6 +64,46 @@ export default defineConfig({
           }
         },
 
+        /* RF0055 - distribui as vendas de teste em meses passados: muda a data
+           da compra para um instante fixo (horário local, como a aplicação grava) */
+        async datarPedido({ pedidoId, data }: { pedidoId: string; data: string }) {
+          const client = new Client(DB)
+          await client.connect()
+          try {
+            await client.query('update orders set data_criacao = $2::timestamp where id = $1', [pedidoId, data])
+            return null
+          } finally {
+            await client.end()
+          }
+        },
+
+        /* RF0055 - oráculo do teste: soma, direto na base, as vendas ENTREGUE de cada
+           categoria por mês da compra (preço × quantidade dos itens, sem frete) */
+        async somarVendasEntregues({ inicio, fim, categorias }: { inicio: string; fim: string; categorias: string[] }) {
+          const client = new Client(DB)
+          await client.connect()
+          try {
+            const { rows } = await client.query(
+              `select to_char(o.data_criacao, 'YYYY-MM') as mes, c.categoria, sum(i.preco_unitario * i.quantidade)::float as total
+                 from orders o
+                 join order_items i on i.order_id = o.id
+                 join order_item_categorias c on c.order_item_id = i.id
+                where o.status = 'ENTREGUE'
+                  and o.data_criacao >= $1::date and o.data_criacao < ($2::date + 1)
+                  and c.categoria = any($3)
+                group by 1, 2`,
+              [inicio, fim, categorias]
+            )
+            const totais: Record<string, number> = {}
+            rows.forEach((r: { mes: string; categoria: string; total: number }) => {
+              totais[`${r.categoria}|${r.mes}`] = r.total
+            })
+            return totais
+          } finally {
+            await client.end()
+          }
+        },
+
         /* RN0032 - simula uma mudança no estoque físico do produto (ajuste de
            inventário) depois de o cliente ter colocado o item no carrinho */
         async definirEstoque({ produtoId, estoque }: { produtoId: string; estoque: number }) {
