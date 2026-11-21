@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom'
 import ProductCard from '../components/ProductCard'
 import AstarteMark from '../components/AstarteMark'
-import RecommendationShelf from '../components/RecommendationShelf'
 import { useCatalogController } from '../../controllers/useCatalogController'
 import { CATEGORIAS } from '../../models/DomainData'
 import '../components/Home.css'
@@ -52,8 +51,6 @@ function Home() {
           ))}
         </div>
       </section>
-
-      <RecommendationShelf />
 
       <section className="page">
         <div
