@@ -17,10 +17,10 @@
   position: fixed;
   bottom: 24px;
   right: 24px;
-  width: 320px;
+  width: 370px;
   max-width: calc(100vw - 48px);
-  background: var(--color-parchment-soft);
-  border: 1px solid var(--color-line);
+  background: var(--color-background); /* fundo opaco: a página não aparece por trás */
+  border: 1px solid var(--color-border);
   border-radius: var(--radius);
   box-shadow: 0 8px 32px rgba(28, 20, 16, 0.25);
   display: flex;
@@ -84,7 +84,8 @@
   display: flex;
   gap: var(--space-2);
   padding: var(--space-3);
-  border-top: 1px solid var(--color-line);
+  border-top: 1px solid var(--color-border);
+  background: var(--color-card);
   max-width: none;
 }
 
@@ -92,6 +93,19 @@
   margin-bottom: 0;
   max-width: none;
   flex: 1;
+  min-width: 0;
+  font-size: 0.875rem;
+  padding: var(--space-2);
+}
+
+.chatbot-window__form input::placeholder {
+  color: var(--color-muted-foreground);
+}
+
+.chatbot-window__form button {
+  flex-shrink: 0;
+  padding-left: var(--space-3);
+  padding-right: var(--space-3);
 }
 /* recomendações e feedback do assistente (RNF0044-IA) */
 
@@ -132,4 +146,17 @@
 .chatbot-digitando {
   font-style: italic;
   opacity: 0.7;
+}
+
+/* celular: a janela ocupa quase toda a largura para o campo de mensagem caber */
+@media (max-width: 480px) {
+  .chatbot-window {
+    right: 12px;
+    bottom: 12px;
+    max-width: calc(100vw - 24px);
+  }
+
+  .chatbot-window__form input {
+    font-size: 0.8rem;
+  }
 }
