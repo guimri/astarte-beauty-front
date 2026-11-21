@@ -5,13 +5,13 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Star, Trash2 } from 'lucide-react'
 import { useSessionController } from '../../controllers/useSessionController'
-import { useSupportController } from '../../controllers/useSupportController'
 import AddressForm from '../components/AddressForm'
 import CardForm from '../components/CardForm'
 import { createEmptyAddress, createEmptyCard } from '../../models/CustomerModel'
 import Feedback from '../components/Feedback'
+import PreferenciasCliente from '../components/PreferenciasCliente'
 import type { Address } from '../../models/types'
-import { CATEGORIAS, GENEROS, INDICACOES_USO, TIPOS_TELEFONE } from '../../models/DomainData'
+import { GENEROS, TIPOS_TELEFONE } from '../../models/DomainData'
 import { formatBRL, formatDate, lastDigits, maskDDD, maskPhone } from '../../utils/masks'
 import '../components/Tabs.css'
 import '../components/Checkout.css'
@@ -40,7 +40,6 @@ function Account() {
     removeCard,
     refreshProfile,
   } = useSessionController()
-  const { preferencias, togglePreferencia } = useSupportController()
 
   const [aba, setAba] = useState<Aba>('dados')
   const [erros, setErros] = useState<string[]>([])
@@ -461,46 +460,8 @@ function Account() {
         </div>
       )}
 
-      {/* RNF0044-IA - preferências declaradas alimentam a recomendação */}
-      {aba === 'preferencias' && (
-        <div className="card" style={{ maxWidth: 'none', marginTop: 'var(--space-4)' }}>
-          <p className="eyebrow tracking-luxe">Preferências para recomendação</p>
-          <p style={{ color: 'var(--color-muted-foreground)', fontSize: '0.9rem' }}>
-            Selecione categorias e indicações de uso. Elas são combinadas com o seu histórico de
-            compras e com o seu feedback no assistente para personalizar as sugestões.
-          </p>
-
-          <p className="eyebrow tracking-luxe" style={{ marginTop: 'var(--space-4)' }}>
-            Categorias
-          </p>
-          <div className="row" style={{ flexWrap: 'wrap' }}>
-            {CATEGORIAS.map((categoria) => (
-              <button
-                key={categoria}
-                className={preferencias.includes(categoria) ? '' : 'btn-outline'}
-                onClick={() => togglePreferencia(categoria)}
-              >
-                {categoria}
-              </button>
-            ))}
-          </div>
-
-          <p className="eyebrow tracking-luxe" style={{ marginTop: 'var(--space-5)' }}>
-            Indicação de uso
-          </p>
-          <div className="row" style={{ flexWrap: 'wrap' }}>
-            {INDICACOES_USO.map((indicacao) => (
-              <button
-                key={indicacao}
-                className={preferencias.includes(indicacao) ? '' : 'btn-outline'}
-                onClick={() => togglePreferencia(indicacao)}
-              >
-                {indicacao}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
+      {/* RNF0044-IA - preferências declaradas alimentam a recomendação (salvas no backend) */}
+      {aba === 'preferencias' && loggedInCustomer && <PreferenciasCliente clienteId={loggedInCustomer.id} />}
     </div>
   )
 }
