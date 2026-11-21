@@ -30,6 +30,7 @@ import {
 } from '../models/SeedData'
 import { AppStoreContext, type AppStoreValue } from './AppStoreContext'
 import { productsApi, toProduct } from '../api/productsApi'
+import { temTokenSalvo } from '../api/http'
 
 const seedProducts = buildSeedProducts()
 const seedCustomers = buildSeedCustomers()
@@ -39,6 +40,7 @@ const seedStockEntries = buildSeedStockEntries(seedProducts)
 export function AppStoreProvider({ children }: { children: ReactNode }) {
   const [customers, setCustomers] = useState<Customer[]>(seedCustomers)
   const [loggedInCustomerId, setLoggedInCustomerId] = useState<string | null>(null)
+  const [restaurandoSessao, setRestaurandoSessao] = useState(temTokenSalvo)
   const [products, setProducts] = useState<Product[]>([])
   const [cart, setCart] = useState<Cart>(emptyCart())
   const [orders, setOrders] = useState<Order[]>(seedOrders)
@@ -92,6 +94,8 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     setCustomers,
     loggedInCustomerId,
     setLoggedInCustomerId,
+    restaurandoSessao,
+    setRestaurandoSessao,
     loggedInCustomer,
     products,
     setProducts,

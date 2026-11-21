@@ -3,13 +3,30 @@
    - RN0032 / RN0044 / RN0046: notificações do cliente logado.
    - RN0027: recálculo do ranking dos clientes a partir das compras efetivadas. */
 
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useAppStore } from './AppStoreContext'
 import { useCartController } from './useCartController'
+import { useSessionController } from './useSessionController'
 import { applyRankingRecalculation, calculateRanking } from '../models/CustomerModel'
 import { notificationsApi, toNotification } from '../api/supportApi'
 
 const INTERVALO_ATUALIZACAO_MS = 15000
+
+/* RNF0033 - ao recarregar a página (F5), restaura a sessão do token salvo */
+function SessionRestorer() {
+  const { restaurandoSessao } = useAppStore()
+  const { restaurarSessao } = useSessionController()
+  const iniciada = useRef(false)
+
+  useEffect(() => {
+    if (restaurandoSessao && !iniciada.current) {
+      iniciada.current = true // uma única restauração, mesmo com o StrictMode
+      restaurarSessao()
+    }
+  }, [restaurandoSessao, restaurarSessao])
+
+  return null
+}
 
 /* RF0031 - o carrinho fica no backend: ao entrar (ou sair) da conta, a visão
    local é recarregada a partir da API */
@@ -74,6 +91,7 @@ function RankingWatcher() {
 export function AppWatchers() {
   return (
     <>
+      <SessionRestorer />
       <CartLoader />
       <NotificationsLoader />
       <RankingWatcher />

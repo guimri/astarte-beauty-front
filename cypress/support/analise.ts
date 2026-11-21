@@ -77,7 +77,7 @@ Cypress.Commands.add('tokenViaApi', (email: string, senha: string) =>
   cy.request('POST', api('/api/auth/login'), { email, senha }).its('body.token')
 )
 
-/* troca de rota pelo próprio roteador da SPA (o token fica em memória: cy.visit deslogaria) */
+/* troca de rota pelo próprio roteador da SPA, sem recarregar a página */
 Cypress.Commands.add('navegarNaSpa', (caminho: string) => {
   cy.window().then((janela) => {
     janela.history.pushState({}, '', caminho)

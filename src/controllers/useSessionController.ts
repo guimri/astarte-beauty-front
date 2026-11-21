@@ -8,7 +8,7 @@ import { useAppStore } from './AppStoreContext'
 import type { Address, CreditCard, Cupom, Customer } from '../models/types'
 import { BANDEIRAS } from '../models/DomainData'
 import { authApi } from '../api/authApi'
-import { mensagemDoErro, setAuthToken } from '../api/http'
+import { mensagemDoErro, setAuthToken, tokenAtual } from '../api/http'
 import { customersApi, type RemoteCustomer } from '../api/CustomersApi'
 import {
   addressesApi,
@@ -85,7 +85,7 @@ const falha = (erros: string[]): ActionResult => ({ ok: false, erros })
 
 export function useSessionController() {
   const store = useAppStore()
-  const { customers, setCustomers, loggedInCustomer, setLoggedInCustomerId, log } = store
+  const { customers, setCustomers, loggedInCustomer, setLoggedInCustomerId, setRestaurandoSessao, log } = store
 
   function upsertCustomer(cliente: Customer) {
     setCustomers((prev) => [...prev.filter((item) => item.id !== cliente.id), cliente])
@@ -125,11 +125,35 @@ export function useSessionController() {
       setAuthToken(resposta.token)
       await carregarPerfil(resposta.customer)
       setLoggedInCustomerId(resposta.customer.id)
+      setRestaurandoSessao(false)
 
       return sucesso(`Bem-vindo(a), ${resposta.customer.nome}.`)
     } catch (erro) {
       setAuthToken(null)
       return falha([mensagemDoErro(erro, 'Não foi possível entrar. Tente novamente.')])
+    }
+  }
+
+  /* RNF0033 - depois de recarregar a página (F5), refaz a sessão a partir do
+     token salvo; token vencido ou cadastro inativo voltam ao estado deslogado */
+  async function restaurarSessao(): Promise<void> {
+    const tokenRestaurado = tokenAtual()
+    // se outro login acontecer durante a restauração, a sessão nova prevalece
+    const aindaEhAMesmaSessao = () => tokenAtual() === tokenRestaurado
+    try {
+      const remoto = await authApi.usuarioAtual()
+      if (aindaEhAMesmaSessao()) {
+        await carregarPerfil(remoto)
+        if (aindaEhAMesmaSessao()) {
+          setLoggedInCustomerId(remoto.id)
+        }
+      }
+    } catch {
+      if (aindaEhAMesmaSessao()) {
+        setAuthToken(null)
+      }
+    } finally {
+      setRestaurandoSessao(false)
     }
   }
 
@@ -292,6 +316,7 @@ export function useSessionController() {
   }
 
   return {
+    restaurarSessao,
     customers,
     loggedInCustomer,
     isAdmin: isAdmin(loggedInCustomer),

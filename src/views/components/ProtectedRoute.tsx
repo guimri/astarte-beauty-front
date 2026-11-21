@@ -5,6 +5,7 @@
 import { Link } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import { useSessionController } from '../../controllers/useSessionController'
+import { useAppStore } from '../../controllers/AppStoreContext'
 
 type ProtectedRouteProps = {
   children: ReactNode
@@ -13,6 +14,16 @@ type ProtectedRouteProps = {
 
 function ProtectedRoute({ children, exigeAdmin = false }: ProtectedRouteProps) {
   const { loggedInCustomer, isAdmin } = useSessionController()
+  const { restaurandoSessao } = useAppStore()
+
+  /* RNF0033 - página recarregada (F5): espera a sessão salva ser restaurada */
+  if (restaurandoSessao) {
+    return (
+      <div className="page" style={{ textAlign: 'center' }} data-cy="sessao-restaurando">
+        <p className="eyebrow tracking-luxe">Carregando sua sessão...</p>
+      </div>
+    )
+  }
 
   if (!loggedInCustomer) {
     return (

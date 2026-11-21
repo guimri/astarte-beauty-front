@@ -21,6 +21,9 @@ export type AppStoreValue = {
   setCustomers: Dispatch<SetStateAction<Customer[]>>
   loggedInCustomerId: string | null
   setLoggedInCustomerId: Dispatch<SetStateAction<string | null>>
+  /* true enquanto a sessão salva (F5) está sendo restaurada */
+  restaurandoSessao: boolean
+  setRestaurandoSessao: Dispatch<SetStateAction<boolean>>
   loggedInCustomer: Customer | null
   products: Product[]
   setProducts: Dispatch<SetStateAction<Product[]>>

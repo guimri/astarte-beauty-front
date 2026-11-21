@@ -62,6 +62,8 @@ Cypress.Commands.add('getBySel', (seletor: string, opcoes?: Partial<Cypress.Time
 })
 
 Cypress.Commands.add('login', (email: string, senha: string) => {
+  // a sessão fica salva na aba (F5 não desloga): cada login começa sem a sessão anterior
+  cy.clearAllSessionStorage()
   cy.visit('/entrar')
   cy.getBySel('login-email').type(email)
   cy.getBySel('login-senha').type(senha)

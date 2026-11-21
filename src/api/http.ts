@@ -9,12 +9,41 @@ export class ApiError extends Error {
   }
 }
 
-/* Token JWT guardado só em memória (sem localStorage), no mesmo espírito do
-   resto da sessão da aplicação: some ao recarregar a página. */
-let authToken: string | null = null
+/* RNF0033 - token JWT da sessão. Fica também no sessionStorage da aba, para a
+   sessão sobreviver ao recarregar a página (F5); some ao fechar a aba ou sair
+   da conta, e vale até expirar no backend (astarte.jwt.expiration-minutes). */
+const CHAVE_TOKEN = 'astarte.token'
+
+function lerTokenSalvo(): string | null {
+  try {
+    return sessionStorage.getItem(CHAVE_TOKEN)
+  } catch {
+    return null // armazenamento bloqueado: a sessão fica só em memória
+  }
+}
+
+let authToken: string | null = lerTokenSalvo()
 
 export function setAuthToken(token: string | null) {
   authToken = token
+  try {
+    if (token) {
+      sessionStorage.setItem(CHAVE_TOKEN, token)
+    } else {
+      sessionStorage.removeItem(CHAVE_TOKEN)
+    }
+  } catch {
+    /* armazenamento bloqueado: a sessão fica só em memória */
+  }
+}
+
+/* há uma sessão anterior a restaurar (token salvo ao recarregar a página) */
+export function temTokenSalvo(): boolean {
+  return authToken !== null
+}
+
+export function tokenAtual(): string | null {
+  return authToken
 }
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
