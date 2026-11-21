@@ -178,7 +178,7 @@ function AdminAnalytics() {
                 {analise.series.map((serie, indice) => (
                   <Line
                     key={serie.categoria}
-                    type="linear"
+                    type="monotone"
                     dataKey={serie.categoria}
                     name={serie.categoria}
                     stroke={CORES[indice % CORES.length]}
