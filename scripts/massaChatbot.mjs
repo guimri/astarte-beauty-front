@@ -17,7 +17,10 @@
 
    Uso (banco e backend no ar, com a variável GEMINI_API_KEY configurada):
        npm run massa:chatbot
-   Rodar de novo não duplica clientes nem compras: só refaz os passos 1, 2 e 5. */
+   Rodar de novo não duplica clientes nem compras: refaz os passos 1, 2 e 5 e
+   acrescenta aos clientes já cadastrados as preferências de perfil que faltarem.
+   Todas as preferências possíveis aparecem em ao menos um cliente, para o
+   modelo aprender cada uma (cliente novo recebe sugestão pela preferência). */
 
 import pg from 'pg'
 
@@ -120,7 +123,7 @@ const CLIENTES = [
   },
   {
     nome: 'Marina Costa', genero: 'Feminino', email: 'marina.costa', nascimento: '1999-05-30', base: '462873195',
-    preferencias: ['Maquiagem', 'Skincare', 'Pele mista'],
+    preferencias: ['Maquiagem', 'Skincare', 'Pele mista', 'Uso diário'],
     compras: [
       { data: '2026-07-22 13:15:00', itens: { 'Base Líquida Natural': 1, 'Batom Matte Rosé': 1 } },
       { data: '2026-09-27 19:50:00', itens: { 'Sérum Facial Vitamina C': 1, 'Batom Matte Rosé': 1 } },
@@ -129,7 +132,7 @@ const CLIENTES = [
   },
   {
     nome: 'Pedro Almeida', genero: 'Masculino', email: 'pedro.almeida', nascimento: '1988-01-17', base: '587201934',
-    preferencias: ['Perfumes', 'Uso noturno'],
+    preferencias: ['Perfumes', 'Uso noturno', 'Cabelos lisos'],
     compras: [
       { data: '2026-06-28 21:10:00', itens: { 'Eau de Parfum Noir': 1 } },
       { data: '2026-09-09 08:40:00', itens: { 'Body Splash Flor de Lótus': 1, 'Óleo Capilar de Argan': 1 } },
@@ -288,6 +291,25 @@ async function conversarEAvaliar(cliente, categoriasPorProduto) {
   }
 }
 
+/* clientes já cadastrados: acrescenta as preferências de perfil que faltarem
+   (mantém as que o cliente marcou ou o chatbot anotou) */
+async function completarPreferencias() {
+  for (const c of CLIENTES) {
+    const email = c.email + DOMINIO
+    const token = await login(email, SENHA_CLIENTES)
+    const { rows } = await db.query('select id from customers where email = $1', [email])
+    const atuais = await chamar('GET', `/api/clientes/${rows[0].id}/preferencias`, { token })
+    const faltando = c.preferencias.filter((p) => !atuais.preferencias.includes(p))
+    if (faltando.length > 0) {
+      await chamar('PUT', `/api/clientes/${rows[0].id}/preferencias`, {
+        token,
+        body: { preferencias: [...atuais.preferencias, ...faltando] },
+      })
+      console.log(`  ${c.nome}: preferências acrescentadas ${faltando.join(', ')}`)
+    }
+  }
+}
+
 /* ---------- execução ---------- */
 const db = new pg.Client(DB)
 await db.connect()
@@ -300,6 +322,7 @@ try {
   const { rows } = await db.query(`select count(*)::int as n from customers where email like $1`, ['%' + DOMINIO])
   if (rows[0].n > 0) {
     console.log('Os clientes do chatbot já estão na base; compras e avaliações não foram refeitas.')
+    await completarPreferencias()
   } else {
     const catalogo = await chamar('GET', '/api/produtos')
     const produtos = Object.fromEntries(catalogo.filter((p) => PRODUTOS[p.nome] && p.ativo !== false).map((p) => [p.nome, p]))
