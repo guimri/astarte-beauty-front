@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   BarChart3,
   Boxes,
+  Bot,
   FileClock,
   Package,
   Repeat,
@@ -20,6 +21,7 @@ const LINKS = [
   { to: '/admin/vendas', label: 'Vendas', icon: ShoppingCart },
   { to: '/admin/trocas', label: 'Trocas', icon: Repeat },
   { to: '/admin/clientes', label: 'Clientes', icon: Users },
+  { to: '/admin/recomendacao', label: 'Recomendação (IA)', icon: Bot },
   { to: '/admin/parametros', label: 'Parâmetros', icon: Settings },
   { to: '/admin/logs', label: 'Logs', icon: FileClock },
 ]

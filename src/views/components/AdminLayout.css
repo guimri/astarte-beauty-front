@@ -78,6 +78,7 @@
 
 .admin-content {
   flex: 1;
+  min-width: 0; /* tabelas largas rolam dentro do próprio card, sem alargar a página */
   padding: var(--space-7) var(--space-6);
 }
 

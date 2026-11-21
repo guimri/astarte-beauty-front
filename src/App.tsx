@@ -22,6 +22,7 @@ import AdminSales from './views/pages/admin/AdminSales'
 import AdminExchanges from './views/pages/admin/AdminExchanges'
 import AdminAnalytics from './views/pages/admin/AdminAnalytics'
 import AdminParams from './views/pages/admin/AdminParams'
+import AdminRecomendacao from './views/pages/admin/AdminRecomendacao'
 import AdminLogs from './views/pages/admin/AdminLogs'
 
 function App() {
@@ -80,6 +81,7 @@ function App() {
           <Route path="trocas" element={<AdminExchanges />} />
           <Route path="clientes" element={<AdminCustomers />} />
           <Route path="clientes/:id" element={<AdminCustomerDetail />} />
+          <Route path="recomendacao" element={<AdminRecomendacao />} />
           <Route path="parametros" element={<AdminParams />} />
           <Route path="logs" element={<AdminLogs />} />
         </Route>
