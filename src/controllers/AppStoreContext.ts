@@ -15,7 +15,6 @@ import type {
   StockEntry,
   SystemParams,
 } from '../models/types'
-import type { FeedbackWeights } from '../models/RecommendationModel'
 
 export type AppStoreValue = {
   customers: Customer[]
@@ -41,10 +40,6 @@ export type AppStoreValue = {
   logs: LogEntry[]
   systemParams: SystemParams
   setSystemParams: Dispatch<SetStateAction<SystemParams>>
-  chatFeedback: FeedbackWeights
-  setChatFeedback: Dispatch<SetStateAction<FeedbackWeights>>
-  preferencias: string[]
-  setPreferencias: Dispatch<SetStateAction<string[]>>
   /* RNF0012 - registra a operação de escrita no log de transações */
   log: (entidade: string, operacao: LogEntry['operacao'], descricao: string, dados: unknown) => void
   notify: (customerId: string, titulo: string, mensagem: string) => void

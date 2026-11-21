@@ -1,5 +1,6 @@
 /* Controller de apoio: notificações (RN0032, RN0044, RN0046), log de transações
-   (RNF0012), parâmetros do sistema e recomendação personalizada (RNF0044-IA). */
+   (RNF0012) e parâmetros do sistema. O chatbot de recomendação (RNF0044-IA) fica
+   em useChatController. */
 
 import { useAppStore } from './AppStoreContext'
 import type { LogEntry, SystemParams } from '../models/types'
@@ -9,13 +10,6 @@ import {
   getCustomerNotifications,
 } from '../models/NotificationModel'
 import { filterLogs, getLogEntities, type LogFilter } from '../models/LogModel'
-import {
-  applyFeedback,
-  buildProfile,
-  buildSalesPopularity,
-  getRecommendations,
-} from '../models/RecommendationModel'
-import { generateBotResponse, type ChatContext } from '../models/ChatbotModel'
 import type { ActionResult } from './useSessionController'
 import { notificationsApi, paramsApi } from '../api/supportApi'
 import { mensagemDoErro } from '../api/http'
@@ -27,13 +21,7 @@ export function useSupportController() {
     logs,
     systemParams,
     setSystemParams,
-    chatFeedback,
-    setChatFeedback,
-    preferencias,
-    setPreferencias,
     loggedInCustomer,
-    products,
-    orders,
   } = useAppStore()
 
   const minhasNotificacoes = loggedInCustomer
@@ -80,50 +68,6 @@ export function useSupportController() {
     }
   }
 
-  /* RNF0044-IA - recomendações personalizadas e conversa com o assistente */
-  function buildChatContext(): ChatContext {
-    return {
-      products,
-      orders,
-      customerId: loggedInCustomer?.id ?? null,
-      nomeCliente: loggedInCustomer?.nome ?? null,
-      preferencias,
-      feedback: chatFeedback,
-    }
-  }
-
-  function askAssistant(mensagem: string) {
-    return generateBotResponse(mensagem, buildChatContext())
-  }
-
-  function recommendForCustomer(limite = 4) {
-    const perfil = loggedInCustomer
-      ? buildProfile(loggedInCustomer.id, orders)
-      : { afinidadeCategoria: {}, marcasFrequentes: [], ticketMedio: 0, totalCompras: 0 }
-
-    return getRecommendations(
-      products,
-      perfil,
-      buildSalesPopularity(orders),
-      chatFeedback,
-      preferencias,
-      limite
-    )
-  }
-
-  /* RNF0044-IA item 3 - o feedback do usuário realimenta o modelo */
-  function registerFeedback(categorias: string[], positivo: boolean) {
-    setChatFeedback((prev) => applyFeedback(prev, categorias, positivo))
-  }
-
-  function togglePreferencia(preferencia: string) {
-    setPreferencias((prev) =>
-      prev.includes(preferencia)
-        ? prev.filter((item) => item !== preferencia)
-        : [...prev, preferencia]
-    )
-  }
-
   return {
     notificacoes: minhasNotificacoes,
     naoLidas: loggedInCustomer ? countUnread(notifications, loggedInCustomer.id) : 0,
@@ -133,10 +77,5 @@ export function useSupportController() {
     entidadesLog: getLogEntities(logs),
     systemParams,
     updateSystemParams,
-    askAssistant,
-    recommendForCustomer,
-    registerFeedback,
-    preferencias,
-    togglePreferencia,
   }
 }

@@ -22,7 +22,6 @@ import { DEFAULT_SYSTEM_PARAMS } from '../models/DomainData'
 import { emptyCart } from '../models/CartModel'
 import { createLogEntry, insertLog } from '../models/LogModel'
 import { createNotification } from '../models/NotificationModel'
-import type { FeedbackWeights } from '../models/RecommendationModel'
 import {
   buildSeedCustomers,
   buildSeedOrders,
@@ -48,8 +47,6 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   const [notifications, setNotifications] = useState<Notification[]>([])
   const [logs, setLogs] = useState<LogEntry[]>([])
   const [systemParams, setSystemParams] = useState<SystemParams>(DEFAULT_SYSTEM_PARAMS)
-  const [chatFeedback, setChatFeedback] = useState<FeedbackWeights>({})
-  const [preferencias, setPreferencias] = useState<string[]>([])
 
   const refreshProducts = useCallback(async () => {
     try {
@@ -112,10 +109,6 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     logs,
     systemParams,
     setSystemParams,
-    chatFeedback,
-    setChatFeedback,
-    preferencias,
-    setPreferencias,
     log,
     notify,
   }
