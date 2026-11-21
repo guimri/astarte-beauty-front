@@ -171,7 +171,15 @@ function AdminAnalytics() {
             <ResponsiveContainer width="100%" height={360}>
               <LineChart data={pontos} margin={{ top: 10, right: 24, left: 8, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
-                <XAxis dataKey="mesAno" stroke="var(--color-ink)" />
+                {/* RNF0043 - todos os meses do período no eixo X; inclinados quando são muitos */}
+                <XAxis
+                  dataKey="mesAno"
+                  stroke="var(--color-ink)"
+                  interval={0}
+                  angle={pontos.length > 12 ? -45 : 0}
+                  textAnchor={pontos.length > 12 ? 'end' : 'middle'}
+                  height={pontos.length > 12 ? 60 : 30}
+                />
                 <YAxis tickFormatter={(valor) => formatBRL(Number(valor))} width={110} stroke="var(--color-ink)" />
                 <Tooltip formatter={(valor) => formatBRL(Number(valor))} />
                 <Legend verticalAlign="bottom" />
@@ -191,28 +199,30 @@ function AdminAnalytics() {
           </div>
 
           {/* os mesmos valores do gráfico, para leitura exata */}
-          <table className="admin-table" style={{ marginTop: 'var(--space-5)' }} data-cy="analise-tabela">
-            <thead>
-              <tr>
-                <th>Categoria</th>
-                {analise.meses.map((mes) => (
-                  <th key={mes}>{rotuloMes(mes)}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {analise.series.map((serie) => (
-                <tr key={serie.categoria} data-cy={`analise-linha-${serie.categoria}`}>
-                  <td>{serie.categoria}</td>
-                  {serie.valores.map((valor, indice) => (
-                    <td key={analise.meses[indice]} data-cy={`analise-valor-${serie.categoria}-${analise.meses[indice]}`}>
-                      {formatBRL(Number(valor))}
-                    </td>
+          <div style={{ overflowX: 'auto', marginTop: 'var(--space-5)' }}>
+            <table className="admin-table" data-cy="analise-tabela">
+              <thead>
+                <tr>
+                  <th>Categoria</th>
+                  {analise.meses.map((mes) => (
+                    <th key={mes}>{rotuloMes(mes)}</th>
                   ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {analise.series.map((serie) => (
+                  <tr key={serie.categoria} data-cy={`analise-linha-${serie.categoria}`}>
+                    <td>{serie.categoria}</td>
+                    {serie.valores.map((valor, indice) => (
+                      <td key={analise.meses[indice]} data-cy={`analise-valor-${serie.categoria}-${analise.meses[indice]}`}>
+                        {formatBRL(Number(valor))}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </div>
