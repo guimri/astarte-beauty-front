@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "cypress:open": "cypress open",
     "cypress:run": "cypress run",
-    "massa:analise": "node scripts/massaAnaliseVendas.mjs"
+    "massa:analise": "node scripts/massaAnaliseVendas.mjs",
+    "massa:chatbot": "node scripts/massaChatbot.mjs"
   },
   "dependencies": {
     "lucide-react": "^1.35.0",

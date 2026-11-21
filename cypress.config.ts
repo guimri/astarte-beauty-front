@@ -169,6 +169,25 @@ export default defineConfig({
           }
         },
 
+        /* RNF0044-IA - produtos criados pelos testes não fazem parte do catálogo
+           real: ao fim de cada spec são inativados, para o chatbot e o modelo de
+           recomendação considerarem só os produtos da loja */
+        async inativarProdutosDeTeste() {
+          const client = new Client(DB)
+          await client.connect()
+          try {
+            const { rowCount } = await client.query(
+              `update products
+                  set ativo = false, operacao = 'INATIVACAO', categoria = 'FORA DE LINHA', automatico = false,
+                      data = now(), justificativa = 'Produto criado pelos testes automatizados'
+                where ativo and descricao = 'Produto criado pelos testes automatizados.'`
+            )
+            return rowCount
+          } finally {
+            await client.end()
+          }
+        },
+
         /* RN0032 - simula uma mudança no estoque físico do produto (ajuste de
            inventário) depois de o cliente ter colocado o item no carrinho */
         async definirEstoque({ produtoId, estoque }: { produtoId: string; estoque: number }) {

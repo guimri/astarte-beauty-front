@@ -14,3 +14,8 @@ for (const comando of ['visit', 'click', 'trigger', 'type', 'clear', 'reload', '
     })
   })
 }
+/* RNF0044-IA - ao fim de cada spec, os produtos criados pelos testes são
+   inativados (não entram nas recomendações do chatbot) */
+after(() => {
+  cy.task('inativarProdutosDeTeste', null, { log: false })
+})
