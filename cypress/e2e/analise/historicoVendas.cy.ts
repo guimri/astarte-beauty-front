@@ -1,8 +1,7 @@
 /// <reference types="cypress" />
 
-import { brl, type ProdutoTeste } from '../../support/vendas'
-import { CARTAO_RECUSADO, type ClienteTeste } from '../../support/posvenda'
-import { totalNaBase } from '../../support/analise'
+import { brl } from '../../support/vendas'
+import { mesesDoPeriodo, totalNaBase, type CompraForaDoGrafico } from '../../support/analise'
 
 /* Análise gráfica do histórico de vendas por categoria.
    RF0055 - consultar o histórico de vendas por categoria em um período
@@ -18,15 +17,22 @@ import { totalNaBase } from '../../support/analise'
    Pedido do professor: o roteiro inteiro roda em um único caso de teste (um play).
    Cada cenário do roteiro é um bloco marcado com cy.log no painel do Cypress.
 
-   Massa de dados: vendas criadas pelo fluxo real (compra, aprovação, despacho e
-   entrega) e distribuídas em março, abril e maio de 2025. Como a base guarda as
-   execuções anteriores, o valor esperado de cada mês é a soma das vendas
-   ENTREGUE registradas na base (cenário 1 do roteiro); os cenários 5 e 6
-   conferem a variação exata causada pela compra do próprio teste. */
+   Massa de dados: vendas de nov/2025 a nov/2026 em cinco categorias, criadas pelo
+   fluxo real da loja com "npm run massa:analise" (scripts/massaAnaliseVendas.mjs).
+   O teste não cria vendas: ele confere o gráfico com a soma das vendas ENTREGUE
+   registradas na base. A massa também tem compras REPROVADA, APROVADA e
+   EM TRANSPORTE (cenário 5); a compra APROVADA de out/2026 é despachada e
+   entregue no cenário 6 e volta a APROVADA no início e no fim do teste. */
 
-const INICIO = '2025-03-01'
-const FIM = '2025-05-31'
-const TODAS = ['Maquiagem', 'Perfumes', 'Haircare']
+const INICIO = '2025-11-01'
+const FIM = '2026-11-30'
+const MESES = mesesDoPeriodo(INICIO, FIM).map((mes) => `${mes.slice(5)}/${mes.slice(0, 4)}`) // 11/2025 ... 11/2026
+const TODAS = ['Skincare', 'Maquiagem', 'Perfumes', 'Haircare', 'Corpo e Banho']
+
+/* clientes e compras da massa (ver scripts/massaAnaliseVendas.mjs) */
+const CLIENTE_DA_MASSA = 'helena.martins@massa.astarte.com'
+const COMPRA_APROVADA_DA_MASSA = { email: 'beatriz.souza@massa.astarte.com', data: '2026-10-28 16:30:00' }
+
 const URL_ANALISE = () => `${Cypress.expose('apiUrl')}/api/admin/analise/vendas`
 
 function cenario(titulo: string) {
@@ -35,56 +41,47 @@ function cenario(titulo: string) {
 
 describe('Análise - Histórico de vendas por categoria', () => {
   it('Roteiro completo da análise gráfica de vendas (cenários 1 a 8 e validações do período)', () => {
-    let cliente: ClienteTeste
-    let batom: ProdutoTeste // Maquiagem, R$ 40,00
-    let perfume: ProdutoTeste // Perfumes, R$ 80,00
-    let mascara: ProdutoTeste // Haircare, R$ 48,00
+    let foraDoGrafico: CompraForaDoGrafico[] = []
+    let compraAprovada: { pedidoId: string; numero: string }
 
     /* ---------- massa de dados ---------- */
-    cenario('Massa de dados: vendas de várias categorias em março, abril e maio de 2025')
-    cy.criarProdutoViaApi({ custo: 25, estoque: 50, categorias: ['Maquiagem'], nome: `Batom Teste ${Date.now()}` }).then((p) => (batom = p))
-    cy.criarProdutoViaApi({ custo: 50, estoque: 50, categorias: ['Perfumes'], nome: `Perfume Teste ${Date.now()}` }).then((p) => (perfume = p))
-    cy.criarProdutoViaApi({ custo: 30, estoque: 50, categorias: ['Haircare'], nome: `Máscara Teste ${Date.now()}` }).then((p) => (mascara = p))
-    cy.criarClienteViaApi().then((c) => {
-      cliente = c
-      cy.registrarVendasViaApi(cliente, [
-        { compra: { itens: [{ produto: batom, quantidade: 2 }] }, data: '2025-03-10 10:00:00' },
-        { compra: { itens: [{ produto: batom, quantidade: 1 }, { produto: perfume, quantidade: 1 }] }, data: '2025-04-15 10:00:00' },
-        { compra: { itens: [{ produto: mascara, quantidade: 1 }] }, data: '2025-04-05 10:00:00' },
-        { compra: { itens: [{ produto: perfume, quantidade: 2 }] }, data: '2025-05-20 10:00:00' },
-      ])
-    })
+    cenario('Massa de dados: vendas de nov/2025 a nov/2026 (npm run massa:analise)')
+    cy.conferirMassaDaAnalise()
+    cy.voltarCompraDaMassaParaAprovada(COMPRA_APROVADA_DA_MASSA.email, COMPRA_APROVADA_DA_MASSA.data).then((c) => (compraAprovada = c))
+    cy.comprasDaMassaForaDoGrafico().then((compras) => (foraDoGrafico = compras))
 
     cy.abrirAnaliseDeVendas()
 
     /* ---------- cenário 1 ---------- */
     cy.then(() => cenario('Cenário 1 - RF0055: uma categoria; valores mensais = soma das vendas ENTREGUE da base'))
     cy.consultarAnalisePelaTela(INICIO, FIM, ['Maquiagem'])
-    cy.getBySel('analise-periodo').should('have.text', 'Período: 03/2025 a 05/2025')
+    cy.getBySel('analise-periodo').should('have.text', 'Período: 11/2025 a 11/2026')
     cy.get('[data-cy^="analise-linha-"]').should('have.length', 1)
     cy.conferirAnaliseComABase(INICIO, FIM, ['Maquiagem'])
-    // as vendas do próprio teste estão contidas nos totais (2 × R$ 40,00 em março)
+    // as vendas da massa estão contidas nos totais (ex.: Natal e carnaval)
     cy.somarVendasEntreguesNaBase(INICIO, FIM, ['Maquiagem']).then((totais) => {
-      expect(totalNaBase(totais, 'Maquiagem', '2025-03')).to.be.at.least(80)
-      expect(totalNaBase(totais, 'Maquiagem', '2025-04')).to.be.at.least(40)
+      expect(totalNaBase(totais, 'Maquiagem', '2025-12')).to.be.at.least(344)
+      expect(totalNaBase(totais, 'Maquiagem', '2026-02')).to.be.at.least(384)
     })
 
     /* ---------- cenário 2 ---------- */
     cy.then(() => cenario('Cenário 2 - RF0057: comparação entre duas ou mais categorias'))
     cy.consultarAnalisePelaTela(INICIO, FIM, TODAS)
-    cy.get('[data-cy^="analise-linha-"]').should('have.length', 3)
+    cy.get('[data-cy^="analise-linha-"]').should('have.length', TODAS.length)
     TODAS.forEach((categoria) => cy.getBySel(`analise-linha-${categoria}`).should('be.visible'))
     cy.conferirAnaliseComABase(INICIO, FIM, TODAS)
+    // RN0073 - mês sem venda da categoria aparece com R$ 0,00
+    cy.getBySel('analise-valor-Corpo e Banho-2026-02').should('have.text', brl(0))
 
     /* ---------- cenário 3 ---------- */
     cy.then(() => cenario('Cenário 3 - RNF0043: gráfico de linhas, valores em reais agrupados por mês'))
     cy.getBySel('analise-grafico').within(() => {
       // uma linha por categoria, cada uma com um ponto por mês
-      cy.get('.recharts-line').should('have.length', 3)
-      cy.get('.recharts-line-dots').first().find('circle').should('have.length', 3)
-      // eixo X: mês/ano
+      cy.get('.recharts-line').should('have.length', TODAS.length)
+      cy.get('.recharts-line-dots').each(($pontos) => expect($pontos.find('circle')).to.have.length(MESES.length))
+      // eixo X: mês/ano, em ordem
       cy.get('.recharts-xAxis-tick-labels .recharts-cartesian-axis-tick-value').then(($ticks) => {
-        expect([...$ticks].map((t) => t.textContent)).to.deep.equal(['03/2025', '04/2025', '05/2025'])
+        expect([...$ticks].map((t) => t.textContent)).to.deep.equal(MESES)
       })
       // eixo Y: valores em reais (RNF0044)
       cy.get('.recharts-yAxis-tick-labels .recharts-cartesian-axis-tick-value').each(($tick) => {
@@ -96,70 +93,76 @@ describe('Análise - Histórico de vendas por categoria', () => {
       })
       // cores distintas por categoria
       cy.get('.recharts-line-curve').then(($linhas) => {
-        expect(new Set([...$linhas].map((linha) => linha.getAttribute('stroke'))).size).to.eq(3)
+        expect(new Set([...$linhas].map((linha) => linha.getAttribute('stroke'))).size).to.eq(TODAS.length)
       })
     })
 
     /* ---------- cenário 4 ---------- */
     cy.then(() => cenario('Cenário 4 - RF0056: alterar a data de início ou de fim gera um novo resultado'))
-    cy.consultarAnalisePelaTela('2025-04-01', FIM, ['Maquiagem'])
-    cy.getBySel('analise-periodo').should('have.text', 'Período: 04/2025 a 05/2025')
-    cy.getBySel('analise-valor-Maquiagem-2025-03').should('not.exist')
-    cy.get('.recharts-xAxis-tick-labels .recharts-cartesian-axis-tick-value').should('have.length', 2)
-    cy.conferirAnaliseComABase('2025-04-01', FIM, ['Maquiagem'])
+    cy.consultarAnalisePelaTela('2026-05-01', FIM, ['Maquiagem', 'Perfumes'])
+    cy.getBySel('analise-periodo').should('have.text', 'Período: 05/2026 a 11/2026')
+    cy.getBySel('analise-valor-Maquiagem-2026-04').should('not.exist')
+    cy.get('.recharts-xAxis-tick-labels .recharts-cartesian-axis-tick-value').should('have.length', 7)
+    cy.conferirAnaliseComABase('2026-05-01', FIM, ['Maquiagem', 'Perfumes'])
 
-    cy.consultarAnalisePelaTela('2025-04-01', '2025-04-30', ['Maquiagem'])
-    cy.getBySel('analise-periodo').should('have.text', 'Período: 04/2025 a 04/2025')
-    cy.getBySel('analise-valor-Maquiagem-2025-05').should('not.exist')
-    cy.conferirAnaliseComABase('2025-04-01', '2025-04-30', ['Maquiagem'])
+    cy.consultarAnalisePelaTela('2026-05-01', '2026-08-31', ['Maquiagem', 'Perfumes'])
+    cy.getBySel('analise-periodo').should('have.text', 'Período: 05/2026 a 08/2026')
+    cy.getBySel('analise-valor-Maquiagem-2026-09').should('not.exist')
+    cy.get('.recharts-xAxis-tick-labels .recharts-cartesian-axis-tick-value').should('have.length', 4)
+    cy.conferirAnaliseComABase('2026-05-01', '2026-08-31', ['Maquiagem', 'Perfumes'])
 
     /* ---------- cenário 5 ---------- */
     cy.then(() => cenario('Cenário 5 - compras com status diferente de ENTREGUE não são contabilizadas'))
-    cy.consultarAnalisePelaTela(INICIO, FIM, ['Maquiagem'])
-    cy.getBySel('analise-valor-Maquiagem-2025-04').invoke('text').then((antes) => {
-      // compra APROVADA (não entregue) e compra REPROVADA no mesmo mês
-      cy.registrarVendasViaApi(cliente, [
-        { compra: { itens: [{ produto: batom, quantidade: 3 }] }, data: '2025-04-20 10:00:00', entregar: false },
-        { compra: { itens: [{ produto: batom, quantidade: 1 }], cartaoNumero: CARTAO_RECUSADO }, data: '2025-04-21 10:00:00' },
-      ]).then((pedidos) => {
-        cy.consultarPedidoViaApi(cliente.id, pedidos[0].id).its('status').should('eq', 'APROVADA')
-        cy.consultarPedidoViaApi(cliente.id, pedidos[1].id).its('status').should('eq', 'REPROVADA')
-      })
-
-      cy.getBySel('analise-consultar').click()
-      cy.getBySel('analise-valor-Maquiagem-2025-04').should('have.text', antes)
-      cy.conferirAnaliseComABase(INICIO, FIM, ['Maquiagem'])
+    cy.then(() => {
+      // a massa tem uma compra de cada um destes status no período
+      expect([...new Set(foraDoGrafico.map((c) => c.status))].sort()).to.deep.equal(['APROVADA', 'EM_TRANSPORTE', 'REPROVADA'])
     })
+    cy.consultarAnalisePelaTela(INICIO, FIM, TODAS)
+    cy.somarVendasEntreguesNaBase(INICIO, FIM, TODAS).then((entregues) =>
+      cy.somarVendasDeTodosOsStatusNaBase(INICIO, FIM, TODAS).then((todas) =>
+        foraDoGrafico.forEach((compra) => {
+          cy.log(`${compra.numero} ${compra.status}: ${compra.categoria} ${compra.mes} ${brl(compra.valor)} fica fora`)
+          // o gráfico mostra só as ENTREGUE do mês, sem o valor desta compra
+          expect(totalNaBase(todas, compra.categoria, compra.mes)).to.be.at.least(totalNaBase(entregues, compra.categoria, compra.mes) + compra.valor)
+          cy.getBySel(`analise-valor-${compra.categoria}-${compra.mes}`).should(
+            'have.text',
+            brl(totalNaBase(entregues, compra.categoria, compra.mes))
+          )
+        })
+      )
+    )
 
     /* ---------- cenário 6 ---------- */
     cy.then(() => cenario('Cenário 6 - compra que passa a ENTREGUE aparece na consulta seguinte'))
-    cy.then(() =>
-      cy.registrarVendasViaApi(cliente, [
-        { compra: { itens: [{ produto: batom, quantidade: 2 }] }, data: '2025-05-12 10:00:00', entregar: false },
-      ])
-    ).then(([pedido]) => {
-      cy.getBySel('analise-consultar').click()
-      cy.somarVendasEntreguesNaBase(INICIO, FIM, ['Maquiagem']).then((totais) => {
-        const antes = totalNaBase(totais, 'Maquiagem', '2025-05')
-        cy.getBySel('analise-valor-Maquiagem-2025-05').should('have.text', brl(antes))
+    cy.then(() => {
+      const compra = foraDoGrafico.find((c) => c.pedidoId === compraAprovada.pedidoId)!
+      const celula = `analise-valor-${compra.categoria}-${compra.mes}`
+      cy.log(`${compra.numero} (APROVADA): ${compra.categoria} ${compra.mes} ${brl(compra.valor)}`)
 
-        // a compra é despachada e entregue (RF0039 / RF0040)
-        cy.despacharPedidoViaApi(pedido.id)
-        cy.confirmarEntregaViaApi(pedido.id).its('status').should('eq', 'ENTREGUE')
+      cy.somarVendasEntreguesNaBase(INICIO, FIM, [compra.categoria]).then((totais) => {
+        const antes = totalNaBase(totais, compra.categoria, compra.mes)
+        cy.getBySel(celula).should('have.text', brl(antes))
 
-        // a consulta seguinte soma os 2 × R$ 40,00 no mês da compra
+        // a compra é despachada e entregue pelo administrador (RF0039 / RF0040)
+        cy.despacharPedidoViaApi(compra.pedidoId)
+        cy.confirmarEntregaViaApi(compra.pedidoId).its('status').should('eq', 'ENTREGUE')
+
+        // a consulta seguinte soma o valor da compra no mês em que ela foi feita
         cy.getBySel('analise-consultar').click()
-        cy.getBySel('analise-valor-Maquiagem-2025-05').should('have.text', brl(antes + 80))
+        cy.getBySel(celula).should('have.text', brl(antes + compra.valor))
+        cy.conferirAnaliseComABase(INICIO, FIM, TODAS)
       })
     })
+    // a massa volta ao estado original para as próximas execuções
+    cy.voltarCompraDaMassaParaAprovada(COMPRA_APROVADA_DA_MASSA.email, COMPRA_APROVADA_DA_MASSA.data)
 
     /* ---------- validações do período e das categorias (DRS) ---------- */
     cy.then(() => cenario('RF0056 / RN0072 / RF0057 - validações do período e da seleção de categorias'))
-    cy.consultarAnalisePelaTela('2025-05-01', '2025-03-01', ['Maquiagem'])
+    cy.consultarAnalisePelaTela('2026-05-01', '2026-03-01', ['Maquiagem'])
     cy.getBySel('feedback-erro').should('have.text', 'A data de fim não pode ser anterior à data de início.')
     cy.getBySel('analise-resultado').should('not.exist')
 
-    cy.consultarAnalisePelaTela('2023-01-01', '2025-01-31', ['Maquiagem'])
+    cy.consultarAnalisePelaTela('2024-10-01', '2026-11-30', ['Maquiagem'])
     cy.getBySel('feedback-erro').should('have.text', 'O período de análise deve ter no máximo 24 meses.')
 
     cy.consultarAnalisePelaTela(INICIO, FIM, [])
@@ -167,11 +170,12 @@ describe('Análise - Histórico de vendas por categoria', () => {
 
     /* ---------- cenário 8 ---------- */
     cy.then(() => cenario('Cenário 8 - RNF0011: a consulta responde em até 1 segundo'))
+    const todasNaUrl = TODAS.map((c) => `categorias=${encodeURIComponent(c)}`).join('&')
     cy.tokenAdminViaApi().then((token) => {
       ;[
         `inicio=${INICIO}&fim=${FIM}&categorias=Maquiagem`,
-        `inicio=${INICIO}&fim=${FIM}&categorias=Maquiagem&categorias=Perfumes&categorias=Haircare`,
-        'inicio=2024-12-01&fim=2026-11-30&categorias=Maquiagem&categorias=Perfumes&categorias=Haircare&categorias=Skincare',
+        `inicio=${INICIO}&fim=${FIM}&${todasNaUrl}`,
+        `inicio=2024-12-01&fim=2026-11-30&${todasNaUrl}`, // 24 meses, o máximo do RN0072
       ].forEach((consulta) => {
         cy.request({ url: `${URL_ANALISE()}?${consulta}`, headers: { Authorization: `Bearer ${token}` } }).then((resposta) => {
           expect(resposta.status).to.eq(200)
@@ -196,8 +200,8 @@ describe('Análise - Histórico de vendas por categoria', () => {
     cy.navegarNaSpa('/admin/analise')
     cy.getBySel('analise-acesso-negado').should('contain.text', 'exclusiva do perfil administrador')
 
-    // cliente: sem acesso à administração
-    cy.then(() => cy.loginComoCliente(cliente.email))
+    // cliente (da massa): sem acesso à administração
+    cy.loginComoCliente(CLIENTE_DA_MASSA)
     cy.getBySel('header-admin-link').should('not.exist')
     cy.navegarNaSpa('/admin/analise')
     cy.contains('Seu perfil não tem permissão para acessar a administração da loja.').should('be.visible')
@@ -206,7 +210,7 @@ describe('Análise - Histórico de vendas por categoria', () => {
     cy.tokenViaApi('gerente@astarte.com', 'Gerente@2026').then((token) => {
       cy.request({ url: url(), headers: { Authorization: `Bearer ${token}` }, failOnStatusCode: false }).its('status').should('eq', 403)
     })
-    cy.then(() => cy.tokenClienteViaApi(cliente.email)).then((token) => {
+    cy.tokenClienteViaApi(CLIENTE_DA_MASSA).then((token) => {
       cy.request({ url: url(), headers: { Authorization: `Bearer ${token}` }, failOnStatusCode: false }).its('status').should('eq', 403)
     })
     cy.request({ url: url(), failOnStatusCode: false }).its('status').should('be.oneOf', [401, 403])

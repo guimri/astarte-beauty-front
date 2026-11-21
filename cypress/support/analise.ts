@@ -1,14 +1,21 @@
 /* Comandos de apoio aos testes da análise gráfica de vendas (RF0055 a RF0057,
-   RNF0043, RNF0011). A massa de dados é criada pelas funcionalidades já
-   implementadas (compra, aprovação pela operadora simulada, despacho e entrega)
-   e depois distribuída em meses passados pela task datarPedido. A consulta sob
-   teste é feita pela tela de análise. */
+   RNF0043, RNF0011). Os testes usam a massa de vendas de nov/2025 em diante,
+   criada pelo fluxo real da loja com "npm run massa:analise"
+   (scripts/massaAnaliseVendas.mjs). A consulta sob teste é feita pela tela de
+   análise. */
 
 import { brl } from './vendas'
-import type { ClienteTeste, CompraViaApi, PedidoTeste } from './posvenda'
 
-export type VendaNaBase = { compra: CompraViaApi; data: string; entregar?: boolean }
 export type TotaisDaBase = Record<string, number> // chave "categoria|AAAA-MM"
+export type CompraForaDoGrafico = {
+  pedidoId: string
+  numero: string
+  status: string
+  email: string
+  mes: string // AAAA-MM
+  categoria: string
+  valor: number
+}
 
 const api = (caminho: string) => `${Cypress.expose('apiUrl')}${caminho}`
 
@@ -32,30 +39,33 @@ export function mesesDoPeriodo(inicio: string, fim: string): string[] {
   return meses
 }
 
-/* Finaliza todas as compras, espera a operadora aprovar, despacha e entrega as
-   marcadas e muda a data de cada uma. As compras são aprovadas em paralelo pela
-   operadora simulada, por isso todas são finalizadas antes da primeira espera. */
-Cypress.Commands.add('registrarVendasViaApi', (cliente: ClienteTeste, vendas: VendaNaBase[]) => {
-  const pedidos: PedidoTeste[] = []
-  vendas.forEach(({ compra }) => cy.finalizarCompraViaApi(cliente, compra).then((pedido) => pedidos.push(pedido)))
-
-  return cy.then(() => {
-    vendas.forEach((venda, indice) => {
-      const pedido = pedidos[indice]
-      const statusEsperado = venda.compra.cartaoNumero ? 'REPROVADA' : 'APROVADA'
-      cy.aguardarStatusPedido(cliente.id, pedido.id, statusEsperado)
-      if (venda.entregar !== false && statusEsperado === 'APROVADA') {
-        cy.despacharPedidoViaApi(pedido.id)
-        cy.confirmarEntregaViaApi(pedido.id)
-      }
-      cy.task('datarPedido', { pedidoId: pedido.id, data: venda.data })
-    })
-    return cy.wrap(pedidos)
+/* pré-condição dos testes: a massa da análise precisa estar na base */
+Cypress.Commands.add('conferirMassaDaAnalise', () => {
+  cy.task<number>('contarClientesDaMassa').then((clientes) => {
+    if (clientes === 0) {
+      throw new Error('A massa da análise de vendas não está na base. Rode "npm run massa:analise" com o backend no ar.')
+    }
   })
 })
 
+Cypress.Commands.add('comprasDaMassaForaDoGrafico', () => cy.task<CompraForaDoGrafico[]>('comprasDaMassaForaDoGrafico'))
+
+Cypress.Commands.add('voltarCompraDaMassaParaAprovada', (email: string, data: string) =>
+  cy.task<{ pedidoId: string; numero: string }>('voltarCompraDaMassaParaAprovada', { email, data })
+)
+
 Cypress.Commands.add('somarVendasEntreguesNaBase', (inicio: string, fim: string, categorias: string[]) =>
   cy.task<TotaisDaBase>('somarVendasEntregues', { inicio, fim, categorias })
+)
+
+/* soma das vendas em qualquer status (para mostrar o que o gráfico deixa de fora) */
+Cypress.Commands.add('somarVendasDeTodosOsStatusNaBase', (inicio: string, fim: string, categorias: string[]) =>
+  cy.task<TotaisDaBase>('somarVendasEntregues', {
+    inicio,
+    fim,
+    categorias,
+    status: ['EM_PROCESSAMENTO', 'APROVADA', 'REPROVADA', 'EM_TRANSPORTE', 'ENTREGUE', 'EM_TROCA', 'TROCA_AUTORIZADA', 'TROCADO', 'CANCELADA'],
+  })
 )
 
 Cypress.Commands.add('loginComoGerente', () => {
@@ -109,8 +119,11 @@ declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace Cypress {
     interface Chainable {
-      registrarVendasViaApi(cliente: ClienteTeste, vendas: VendaNaBase[]): Chainable<PedidoTeste[]>
+      conferirMassaDaAnalise(): Chainable<void>
+      comprasDaMassaForaDoGrafico(): Chainable<CompraForaDoGrafico[]>
+      voltarCompraDaMassaParaAprovada(email: string, data: string): Chainable<{ pedidoId: string; numero: string }>
       somarVendasEntreguesNaBase(inicio: string, fim: string, categorias: string[]): Chainable<TotaisDaBase>
+      somarVendasDeTodosOsStatusNaBase(inicio: string, fim: string, categorias: string[]): Chainable<TotaisDaBase>
       loginComoGerente(): Chainable<void>
       tokenViaApi(email: string, senha: string): Chainable<string>
       navegarNaSpa(caminho: string): Chainable<void>

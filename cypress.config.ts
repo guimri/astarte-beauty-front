@@ -13,7 +13,10 @@ const DB = {
   database: 'astarte_beauty',
 }
 
-type CupomNaBase = { clienteId: string; tipo: 'TROCA' | 'PROMOCIONAL'; valor: number; codigo: string }
+/* clientes criados pelo script da massa da análise (scripts/massaAnaliseVendas.mjs) */
+const MASSA_EMAILS = '%@massa.astarte.com'
+
+type CupomNaBase ={ clienteId: string; tipo: 'TROCA' | 'PROMOCIONAL'; valor: number; codigo: string }
 
 export default defineConfig({
   projectId: '5ciajg',
@@ -64,22 +67,84 @@ export default defineConfig({
           }
         },
 
-        /* RF0055 - distribui as vendas de teste em meses passados: muda a data
-           da compra para um instante fixo (horário local, como a aplicação grava) */
-        async datarPedido({ pedidoId, data }: { pedidoId: string; data: string }) {
+        /* RF0055 - massa da análise de vendas (npm run massa:analise): quantos
+           clientes da massa existem na base, para o teste conferir a pré-condição */
+        async contarClientesDaMassa() {
           const client = new Client(DB)
           await client.connect()
           try {
-            await client.query('update orders set data_criacao = $2::timestamp where id = $1', [pedidoId, data])
-            return null
+            const { rows } = await client.query(`select count(*)::int as n from customers where email like $1`, [MASSA_EMAILS])
+            return rows[0].n
           } finally {
             await client.end()
           }
         },
 
-        /* RF0055 - oráculo do teste: soma, direto na base, as vendas ENTREGUE de cada
-           categoria por mês da compra (preço × quantidade dos itens, sem frete) */
-        async somarVendasEntregues({ inicio, fim, categorias }: { inicio: string; fim: string; categorias: string[] }) {
+        /* compras da massa com status diferente de ENTREGUE (não entram no gráfico):
+           valor de cada uma por categoria e mês da compra */
+        async comprasDaMassaForaDoGrafico() {
+          const client = new Client(DB)
+          await client.connect()
+          try {
+            const { rows } = await client.query(
+              `select o.id as "pedidoId", o.numero_pedido as numero, o.status, cu.email,
+                      to_char(o.data_criacao, 'YYYY-MM') as mes, c.categoria,
+                      sum(i.preco_unitario * i.quantidade)::float as valor
+                 from orders o
+                 join customers cu on cu.id = o.customer_id
+                 join order_items i on i.order_id = o.id
+                 join order_item_categorias c on c.order_item_id = i.id
+                where cu.email like $1 and o.status <> 'ENTREGUE'
+                group by 1, 2, 3, 4, 5, 6
+                order by 5, 6`,
+              [MASSA_EMAILS]
+            )
+            return rows
+          } finally {
+            await client.end()
+          }
+        },
+
+        /* devolve ao status APROVADA a compra da massa que o cenário 6 do teste
+           despacha e entrega (tira do histórico o despacho e a entrega), para
+           que cada execução comece do mesmo ponto */
+        async voltarCompraDaMassaParaAprovada({ email, data }: { email: string; data: string }) {
+          const client = new Client(DB)
+          await client.connect()
+          try {
+            const { rows } = await client.query(
+              `select o.id, o.numero_pedido as numero from orders o join customers cu on cu.id = o.customer_id
+                where cu.email = $1 and o.data_criacao = $2::timestamp`,
+              [email, data]
+            )
+            if (rows.length !== 1) {
+              throw new Error(`Compra da massa de ${email} em ${data} não encontrada.`)
+            }
+            await client.query(
+              `delete from order_historico_status where order_id = $1 and status in ('EM_TRANSPORTE', 'ENTREGUE')`,
+              [rows[0].id]
+            )
+            await client.query(`update orders set status = 'APROVADA' where id = $1`, [rows[0].id])
+            return { pedidoId: rows[0].id, numero: rows[0].numero }
+          } finally {
+            await client.end()
+          }
+        },
+
+        /* RF0055 - oráculo do teste: soma, direto na base, as vendas de cada
+           categoria por mês da compra (preço × quantidade dos itens, sem frete).
+           Por padrão só as ENTREGUE, que são as que o gráfico mostra. */
+        async somarVendasEntregues({
+          inicio,
+          fim,
+          categorias,
+          status = ['ENTREGUE'],
+        }: {
+          inicio: string
+          fim: string
+          categorias: string[]
+          status?: string[]
+        }) {
           const client = new Client(DB)
           await client.connect()
           try {
@@ -88,11 +153,11 @@ export default defineConfig({
                  from orders o
                  join order_items i on i.order_id = o.id
                  join order_item_categorias c on c.order_item_id = i.id
-                where o.status = 'ENTREGUE'
+                where o.status = any($4)
                   and o.data_criacao >= $1::date and o.data_criacao < ($2::date + 1)
                   and c.categoria = any($3)
                 group by 1, 2`,
-              [inicio, fim, categorias]
+              [inicio, fim, categorias, status]
             )
             const totais: Record<string, number> = {}
             rows.forEach((r: { mes: string; categoria: string; total: number }) => {
