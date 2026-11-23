@@ -6,7 +6,8 @@ import { useEffect, useState } from 'react'
 import { useSupportController } from '../../../controllers/useSupportController'
 import Feedback from '../../components/Feedback'
 import type { SystemParams } from '../../../models/types'
-import { GRUPOS_PRECIFICACAO, FORNECEDORES, CATEGORIAS, BANDEIRAS } from '../../../models/DomainData'
+import { CATEGORIAS, BANDEIRAS } from '../../../models/DomainData'
+import { dominioApi, type Fornecedor, type GrupoPrecificacao } from '../../../api/adminCatalogApi'
 import '../../components/Checkout.css'
 import { paramsApi } from '../../../api/supportApi'
 
@@ -16,6 +17,9 @@ function AdminParams() {
   const [form, setForm] = useState<SystemParams>(systemParams)
   const [erros, setErros] = useState<string[]>([])
   const [sucesso, setSucesso] = useState('')
+  /* RNF0013 - tabelas de domínio carregadas pelo script de implantação do backend */
+  const [grupos, setGrupos] = useState<GrupoPrecificacao[]>([])
+  const [fornecedores, setFornecedores] = useState<Fornecedor[]>([])
 
   /* os parâmetros vigentes ficam no backend */
   useEffect(() => {
@@ -23,6 +27,8 @@ function AdminParams() {
       .consultar()
       .then(setForm)
       .catch(() => setErros(['Não foi possível carregar os parâmetros do sistema.']))
+    dominioApi.gruposPrecificacao().then(setGrupos).catch(() => setGrupos([]))
+    dominioApi.fornecedores().then(setFornecedores).catch(() => setFornecedores([]))
   }, [])
 
   function set<K extends keyof SystemParams>(campo: K, valor: SystemParams[K]) {
@@ -134,7 +140,7 @@ function AdminParams() {
         <div className="card">
           <p className="eyebrow tracking-luxe">Grupos de precificação</p>
           <ul style={{ margin: 0, fontSize: '0.9rem' }}>
-            {GRUPOS_PRECIFICACAO.map((grupo) => (
+            {grupos.map((grupo) => (
               <li key={grupo.id}>
                 {grupo.nome} — margem de {grupo.margem}%
               </li>
@@ -145,7 +151,7 @@ function AdminParams() {
         <div className="card">
           <p className="eyebrow tracking-luxe">Fornecedores</p>
           <ul style={{ margin: 0, fontSize: '0.9rem' }}>
-            {FORNECEDORES.map((fornecedor) => (
+            {fornecedores.map((fornecedor) => (
               <li key={fornecedor.id}>{fornecedor.nome}</li>
             ))}
           </ul>
