@@ -1,6 +1,6 @@
 /* Estado central da aplicação.
-   O catálogo de produtos vem do backend (GET /api/produtos); os demais dados
-   ainda não migrados continuam em memória, semeados pelo SeedData.
+   Os dados vêm do backend (catálogo, sessão, carrinho, pedidos, trocas e
+   notificações); o Store só guarda o que as telas já leram da API.
    O Store guarda apenas os dados e os utilitários transversais (log e
    notificação). Toda regra de negócio vive nos Models e é orquestrada pelos
    controllers de domínio (useSessionController, useCatalogController, ...). */
@@ -15,37 +15,25 @@ import type {
   Notification,
   Order,
   Product,
-  StockEntry,
   SystemParams,
 } from '../models/types'
 import { DEFAULT_SYSTEM_PARAMS } from '../models/DomainData'
 import { emptyCart } from '../models/CartModel'
 import { createLogEntry, insertLog } from '../models/LogModel'
 import { createNotification } from '../models/NotificationModel'
-import {
-  buildSeedCustomers,
-  buildSeedOrders,
-  buildSeedProducts,
-  buildSeedStockEntries,
-} from '../models/SeedData'
 import { AppStoreContext, type AppStoreValue } from './AppStoreContext'
 import { productsApi, toProduct } from '../api/productsApi'
 import { temTokenSalvo } from '../api/http'
 
-const seedProducts = buildSeedProducts()
-const seedCustomers = buildSeedCustomers()
-const seedOrders = buildSeedOrders(seedProducts, seedCustomers)
-const seedStockEntries = buildSeedStockEntries(seedProducts)
 
 export function AppStoreProvider({ children }: { children: ReactNode }) {
-  const [customers, setCustomers] = useState<Customer[]>(seedCustomers)
+  const [customers, setCustomers] = useState<Customer[]>([])
   const [loggedInCustomerId, setLoggedInCustomerId] = useState<string | null>(null)
   const [restaurandoSessao, setRestaurandoSessao] = useState(temTokenSalvo)
   const [products, setProducts] = useState<Product[]>([])
   const [cart, setCart] = useState<Cart>(emptyCart())
-  const [orders, setOrders] = useState<Order[]>(seedOrders)
+  const [orders, setOrders] = useState<Order[]>([])
   const [exchanges, setExchanges] = useState<ExchangeRequest[]>([])
-  const [stockEntries, setStockEntries] = useState<StockEntry[]>(seedStockEntries)
   const [notifications, setNotifications] = useState<Notification[]>([])
   const [logs, setLogs] = useState<LogEntry[]>([])
   const [systemParams, setSystemParams] = useState<SystemParams>(DEFAULT_SYSTEM_PARAMS)
@@ -106,8 +94,6 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     setOrders,
     exchanges,
     setExchanges,
-    stockEntries,
-    setStockEntries,
     notifications,
     setNotifications,
     logs,

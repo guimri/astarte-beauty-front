@@ -12,7 +12,6 @@ import type {
   Notification,
   Order,
   Product,
-  StockEntry,
   SystemParams,
 } from '../models/types'
 
@@ -36,8 +35,6 @@ export type AppStoreValue = {
   setOrders: Dispatch<SetStateAction<Order[]>>
   exchanges: ExchangeRequest[]
   setExchanges: Dispatch<SetStateAction<ExchangeRequest[]>>
-  stockEntries: StockEntry[]
-  setStockEntries: Dispatch<SetStateAction<StockEntry[]>>
   notifications: Notification[]
   setNotifications: Dispatch<SetStateAction<Notification[]>>
   logs: LogEntry[]

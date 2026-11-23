@@ -1,7 +1,9 @@
-/* RNF0013 - "script de implantação" das tabelas de domínio do sistema.
-   Fonte única de verdade para as listas usadas por Views e Models. */
+/* Listas fixas usadas pelas telas. As tabelas de domínio com registro no banco
+   (grupos de precificação e fornecedores - RNF0013) vêm do backend: ver
+   api/adminCatalogApi.ts (dominioApi). As categorias de ativação/inativação
+   repetem as validadas no backend (ProductService). */
 
-import type { GrupoPrecificacao, Fornecedor, SystemParams } from './types'
+import type { SystemParams } from './types'
 
 export const CATEGORIAS = ['Maquiagem', 'Skincare', 'Haircare', 'Perfumes', 'Corpo e Banho']
 
@@ -50,28 +52,11 @@ export const CATEGORIAS_INATIVACAO = [
   'PROBLEMA DE QUALIDADE',
 ]
 
-export const CATEGORIA_INATIVACAO_AUTOMATICA = 'FORA DE MERCADO'
-
 export const CATEGORIAS_ATIVACAO = [
   'REPOSIÇÃO DE ESTOQUE',
   'RETORNO DE LINHA',
   'NOVA CAMPANHA',
   'CORREÇÃO DE CADASTRO',
-]
-
-/* RN0013 / RN0014 - grupos de precificação com margem de lucro */
-export const GRUPOS_PRECIFICACAO: GrupoPrecificacao[] = [
-  { id: 'gp-1', nome: 'Linha Essencial', margem: 60 },
-  { id: 'gp-2', nome: 'Linha Premium', margem: 110 },
-  { id: 'gp-3', nome: 'Linha Perfumaria', margem: 140 },
-  { id: 'gp-4', nome: 'Linha Promocional', margem: 30 },
-]
-
-export const FORNECEDORES: Fornecedor[] = [
-  { id: 'f-1', nome: 'Distribuidora Aurora' },
-  { id: 'f-2', nome: 'Cosmetic Supply BR' },
-  { id: 'f-3', nome: 'Verdant Naturais' },
-  { id: 'f-4', nome: 'Importadora Nocturne' },
 ]
 
 export const DEFAULT_SYSTEM_PARAMS: SystemParams = {
@@ -81,12 +66,4 @@ export const DEFAULT_SYSTEM_PARAMS: SystemParams = {
   valorMinimoPorCartao: 10,
   periodoAnaliseMinimoMeses: 1,
   periodoAnaliseMaximoMeses: 24,
-}
-
-export function findGrupoPrecificacao(id: string): GrupoPrecificacao | undefined {
-  return GRUPOS_PRECIFICACAO.find((grupo) => grupo.id === id)
-}
-
-export function findFornecedor(id: string): Fornecedor | undefined {
-  return FORNECEDORES.find((fornecedor) => fornecedor.id === id)
 }
