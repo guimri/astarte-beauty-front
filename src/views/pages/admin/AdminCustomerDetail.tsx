@@ -7,6 +7,9 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { customersApi, type RemoteCustomer } from '../../../api/CustomersApi'
 import { ApiError } from '../../../api/http'
 import { useSalesController } from '../../../controllers/useSalesController'
+import { useAppStore } from '../../../controllers/AppStoreContext'
+import { ordersApi, toOrder } from '../../../api/ordersApi'
+import { exchangesApi, toExchange } from '../../../api/exchangesApi'
 import Feedback from '../../components/Feedback'
 import { GENEROS, TIPOS_TELEFONE } from '../../../models/DomainData'
 import { getStatusTone } from '../../../models/OrderModel'
@@ -115,6 +118,7 @@ function AdminCustomerDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
   const { customerOrders, customerExchanges } = useSalesController()
+  const { setOrders, setExchanges } = useAppStore()
 
   const [customer, setCustomer] = useState<RemoteCustomer | null>(null)
   const [carregando, setCarregando] = useState(true)
@@ -133,6 +137,20 @@ function AdminCustomerDetail() {
       .catch((erro) => setErros([erro instanceof ApiError ? erro.message : 'Cliente não encontrado.']))
       .finally(() => setCarregando(false))
   }, [id])
+
+  /* RF0025 - transações do cliente lidas do backend */
+  useEffect(() => {
+    if (!id) return
+    Promise.all([ordersApi.listar(id), exchangesApi.listarDoCliente(id)])
+      .then(([pedidosRemotos, trocasRemotas]) => {
+        setOrders((prev) => [
+          ...prev.filter((order) => order.customerId !== id),
+          ...pedidosRemotos.map((remoto) => toOrder(remoto, id)),
+        ])
+        setExchanges((prev) => [...prev.filter((troca) => troca.customerId !== id), ...trocasRemotas.map(toExchange)])
+      })
+      .catch(() => setErros(['Não foi possível carregar as transações do cliente.']))
+  }, [id, setOrders, setExchanges])
 
   if (carregando) {
     return <p>Carregando...</p>
