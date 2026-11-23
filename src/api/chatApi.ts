@@ -8,6 +8,7 @@ export type ProdutoSugerido = { id: string; nome: string; preco: number; categor
 export type RespostaChat = {
   interacaoId: string
   resposta: string
+  alertaSeguranca: string | null // orientação quando o pedido envolve risco
   produtos: ProdutoSugerido[]
   preferenciasSalvas: string[]
   modeloVersao: number | null
