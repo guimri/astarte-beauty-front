@@ -55,13 +55,22 @@ function Login() {
         Ainda não tem uma conta? <Link to="/cadastrar">Cadastrar</Link>
       </p>
 
-      {/* usuários internos criados pela carga de implantação do backend (RNF0013);
-          clientes entram com o cadastro feito em /cadastrar */}
+      {/* usuários internos criados pela carga de implantação do backend (RNF0013)
+          e as clientes de demonstração do chatbot (RNF0044-IA), criadas pela massa
+          `npm run massa:chatbot`; os demais clientes entram com o cadastro feito em /cadastrar */}
       <div className="card" style={{ marginTop: 'var(--space-5)' }}>
         <p className="eyebrow tracking-luxe">Acessos internos</p>
         <ul style={{ margin: 0, fontSize: '0.85rem' }}>
           <li>Administrador: admin@astarte.com / Admin@2026</li>
           <li>Gerente de vendas: gerente@astarte.com / Gerente@2026</li>
+        </ul>
+
+        <p className="eyebrow tracking-luxe" style={{ marginTop: 'var(--space-4)' }}>
+          Clientes de demonstração (chatbot)
+        </p>
+        <ul style={{ margin: 0, fontSize: '0.85rem' }}>
+          <li>Camila Rocha: camila.rocha@clientes.astarte.com / SenhaForte@123</li>
+          <li>Lucas Ferreira: lucas.ferreira@clientes.astarte.com / SenhaForte@123</li>
         </ul>
       </div>
     </div>
