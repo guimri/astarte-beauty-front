@@ -94,7 +94,9 @@ Cypress.Commands.add('criarProdutoViaApi', (opcoes: ProdutoTesteOpcoes) => {
                   quantidade: opcoes.estoque,
                   valorCusto: opcoes.custo,
                   fornecedorId: fornecedores.body[0].id,
-                  dataEntrada: new Date().toISOString().slice(0, 10),
+                  // data local (o backend recusa data futura; toISOString usa UTC e
+                  // depois das 21h já seria o dia seguinte)
+                  dataEntrada: new Date().toLocaleDateString('sv-SE'),
                 },
               })
               .then(() => produto.body as ProdutoTeste)
