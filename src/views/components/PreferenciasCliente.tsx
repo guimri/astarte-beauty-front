@@ -1,5 +1,5 @@
 /* RNF0044-IA - preferências do cliente para a recomendação personalizada.
-   Decisão do grupo (o DRS não define como obtê-las): o cliente marca aqui as
+   Decisão de projeto (o DRS não define como obtê-las): o cliente marca aqui as
    categorias e indicações de uso que lhe interessam, e o chatbot também anota
    as que ele menciona na conversa. Elas são salvas no backend e usadas no
    treinamento do modelo de recomendação junto com as compras e o feedback. */

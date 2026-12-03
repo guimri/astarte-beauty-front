@@ -1,8 +1,8 @@
 import { http } from './http'
 import type { Address, Perfil, Telefone } from '../models/types'
 
-/* Espelha o CustomerResponse do backend. Não inclui cartoes/cupons ainda,
-   pois esses sub-recursos serão construídos numa próxima etapa (RF0026/RF0027). */
+/* Espelha o CustomerResponse do backend. Cartões e cupons (RF0026/RF0027) são
+   sub-recursos do cliente e ficam em profileApi.ts. */
 export type RemoteCustomer = {
   id: string
   codigo: string

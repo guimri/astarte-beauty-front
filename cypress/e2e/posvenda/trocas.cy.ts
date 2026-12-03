@@ -12,7 +12,7 @@ import type { ClienteTeste, PedidoTeste } from '../../support/posvenda'
    RF0043 - visualizar os pedidos de troca
    RF0044 - confirmar o recebimento, com ou sem retorno dos itens ao estoque
    RF0045 - gerar o cupom de troca no valor dos itens trocados
-   Decisão do grupo: a troca negada fica com status TROCA NEGADA e libera os
+   Decisão de projeto: a troca negada fica com status TROCA NEGADA e libera os
    itens para uma nova solicitação. */
 
 const api = (caminho: string) => `${Cypress.expose('apiUrl')}${caminho}`

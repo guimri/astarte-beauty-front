@@ -47,8 +47,8 @@ function toQueryString(filters: ProductSearchFilters): string {
   return query ? `?${query}` : ''
 }
 
-/* Converte para o formato de Product usado pelas telas (ainda compartilhado
-   com o protótipo mock): reservado = estoque - disponível. */
+/* Converte para o formato de Product usado pelas telas:
+   reservado = estoque - disponível. */
 export function toProduct(remoto: RemoteProduct): Product {
   return {
     ...remoto,
