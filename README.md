@@ -22,7 +22,6 @@ Este repositório é a interface web (loja e área administrativa). Os dados e a
 - Vendas: despacho e entrega de pedidos
 - Trocas: autorização, negação e recebimento, com geração de cupom de troca
 - Clientes: consulta, detalhe com transações, inativação e exclusão
-- Recomendação: versões do modelo treinado, ranking por cliente, avaliações do chatbot e retreino manual
 - Parâmetros do sistema e log de transações
 
 ## Tecnologias

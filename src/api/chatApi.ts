@@ -1,7 +1,7 @@
 import { http } from './http'
 
-/* RNF0044-IA - chatbot de recomendação (perfil cliente), preferências do
-   cliente e acompanhamento do treinamento do modelo (administração) */
+/* RNF0044-IA - chatbot de recomendação (perfil cliente) e preferências do
+   cliente */
 
 export type ProdutoSugerido = { id: string; nome: string; preco: number; categorias: string[] }
 
@@ -22,48 +22,6 @@ export type Preferencias = {
   opcoes: { categorias: string[]; indicacoes: string[] }
 }
 
-export type ModeloTreinado = {
-  versao: number
-  dataTreino: string
-  motivo: 'INICIAL' | 'NOVOS_DADOS' | 'FEEDBACK' | 'PREFERENCIAS' | 'MANUAL'
-  responsavel: string
-  clientes: number
-  produtos: number
-  pedidos: number
-  itensVendidos: number
-  feedbacksUteis: number
-  feedbacksNaoUteis: number
-  preferencias: number
-  amostras: number
-  epocas: number
-  dimensoes: number
-  perdaInicial: number
-  perdaFinal: number
-  acuracia: number
-  duracaoMs: number
-}
-
-export type AvaliacaoRegistrada = {
-  interacaoId: string
-  cliente: string
-  email: string
-  pergunta: string
-  resposta: string
-  produtosSugeridos: string[]
-  util: boolean
-  dataAvaliacao: string
-  modeloVersao: number | null
-}
-
-export type RankingCliente = {
-  clienteId: string
-  nome: string
-  email: string
-  preferencias: string[]
-  comprou: string[]
-  recomendacoes: { produtoId: string; nome: string; categorias: string[]; pontuacao: number }[]
-}
-
 export const chatApi = {
   enviar: (mensagem: string, historico: MensagemAnterior[]) =>
     http.post<RespostaChat>('/api/chat/mensagens', { mensagem, historico }),
@@ -77,11 +35,4 @@ export const preferenciasApi = {
 
   alterar: (clienteId: string, preferencias: string[]) =>
     http.put<Preferencias>(`/api/clientes/${clienteId}/preferencias`, { preferencias }),
-}
-
-export const recomendacaoAdminApi = {
-  modelos: () => http.get<ModeloTreinado[]>('/api/admin/recomendacao/modelos'),
-  treinar: () => http.post<ModeloTreinado>('/api/admin/recomendacao/modelos/treinar', {}),
-  avaliacoes: () => http.get<AvaliacaoRegistrada[]>('/api/admin/recomendacao/avaliacoes'),
-  clientes: () => http.get<RankingCliente[]>('/api/admin/recomendacao/clientes'),
 }
