@@ -1,0 +1,7 @@
+node_modules
+dist
+.git
+.env
+.claude
+cypress/screenshots
+cypress/videos

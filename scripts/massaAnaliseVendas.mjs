@@ -16,7 +16,7 @@
 import pg from 'pg'
 
 const API = process.env.API_URL ?? 'http://localhost:8080'
-const DB = { host: 'localhost', port: 5432, user: 'astarte', password: 'astarte', database: 'astarte_beauty' }
+const DB = { host: 'localhost', port: 5432, user: 'astarte', password: 'astarte', database: process.env.DB_NAME ?? 'astarte_beauty' }
 const ADMIN = { email: 'admin@astarte.com', senha: 'Admin@2026' }
 const SENHA_CLIENTES = 'SenhaForte@123'
 const CARTAO_APROVADO = '4111111111111111'

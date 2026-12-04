@@ -13,7 +13,8 @@
       preferências marcadas na Minha Conta;
    4. conversa com o chatbot como cada cliente (chamadas reais ao Gemini) e
       avalia as respostas como úteis ou não úteis, gerando o feedback;
-   5. treina o modelo de recomendação e mostra o que ele recomenda a cada cliente.
+   5. mostra a versão do modelo de recomendação, que o backend retreina sozinho
+      a cada avaliação e quando entram dados novos.
 
    Uso (banco e backend no ar, com a variável GEMINI_API_KEY configurada):
        npm run massa:chatbot
@@ -25,7 +26,7 @@
 import pg from 'pg'
 
 const API = process.env.API_URL ?? 'http://localhost:8080'
-const DB = { host: 'localhost', port: 5432, user: 'astarte', password: 'astarte', database: 'astarte_beauty' }
+const DB = { host: 'localhost', port: 5432, user: 'astarte', password: 'astarte', database: process.env.DB_NAME ?? 'astarte_beauty' }
 const ADMIN = { email: 'admin@astarte.com', senha: 'Admin@2026' }
 const SENHA_CLIENTES = 'SenhaForte@123'
 const CARTAO = '4111111111111111'
@@ -346,17 +347,20 @@ try {
     }
   }
 
-  console.log('Treinando o modelo de recomendação...')
-  const modelo = await chamar('POST', '/api/admin/recomendacao/modelos/treinar', { token: tokenAdmin })
-  console.log(`  versão ${modelo.versao}: ${modelo.clientes} clientes, ${modelo.produtos} produtos, ${modelo.itensVendidos} itens vendidos, ` +
-    `${modelo.feedbacksUteis} avaliações úteis e ${modelo.feedbacksNaoUteis} não úteis; perda ${modelo.perdaInicial.toFixed(3)} -> ` +
-    `${modelo.perdaFinal.toFixed(3)}; AUC ${(modelo.acuracia * 100).toFixed(1)}%`)
-
-  const rankings = await chamar('GET', '/api/admin/recomendacao/clientes', { token: tokenAdmin })
-  console.log('\nRecomendações do modelo para os clientes do chatbot:')
-  rankings.filter((r) => r.email.endsWith(DOMINIO)).forEach((r) =>
-    console.log(`  ${r.nome}: ${r.recomendacoes.map((p) => `${p.nome} (${(p.pontuacao * 100).toFixed(0)}%)`).join(', ')}`)
-  )
+  /* o backend retreina o modelo sozinho depois de cada avaliação e a cada
+     verificação de dados novos (60 s); aqui só mostramos a última versão */
+  await new Promise((r) => setTimeout(r, 5000))
+  const { rows: ultimos } = await db.query(
+    `select versao, motivo, clientes, produtos, itens_vendidos, feedbacks_uteis, feedbacks_nao_uteis, acuracia
+       from modelos_recomendacao order by versao desc limit 1`)
+  if (ultimos.length) {
+    const m = ultimos[0]
+    console.log(`Modelo de recomendação treinado: versão ${m.versao} (${m.motivo}), ${m.clientes} clientes, ` +
+      `${m.produtos} produtos, ${m.itens_vendidos} itens vendidos, ${m.feedbacks_uteis} avaliações úteis e ` +
+      `${m.feedbacks_nao_uteis} não úteis; AUC ${(Number(m.acuracia) * 100).toFixed(1)}%`)
+  } else {
+    console.log('O modelo de recomendação será treinado pelo backend na próxima verificação (até 60 s).')
+  }
 } finally {
   await db.end()
 }

@@ -1,4 +1,5 @@
-const BASE_URL = 'http://localhost:8080'
+/* endereço da API: VITE_API_URL no .env (ver .env.example), lido no build */
+const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080'
 
 export class ApiError extends Error {
   status: number

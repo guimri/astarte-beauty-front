@@ -4,6 +4,8 @@ E-commerce de produtos de beleza desenvolvido para a disciplina **Laboratório d
 
 Este repositório é a interface web (loja e área administrativa). Os dados e as regras de negócio ficam na API: [astartebeautyback](https://github.com/guimri/astartebeautyback). Para usar o sistema, o back-end precisa estar rodando.
 
+> **Para instalar, popular o banco e publicar o sistema, siga o [INSTALACAO_E_DEPLOY.md](https://github.com/guimri/astartebeautyback/blob/master/INSTALACAO_E_DEPLOY.md) do repositório do back-end.**
+
 ## Funcionalidades
 
 **Loja (cliente)**
@@ -43,14 +45,14 @@ O código segue um MVC organizado à mão dentro de `src/`:
 | `src/views/` | Componentes reutilizáveis (`components/`) e páginas da loja e da administração (`pages/`, `pages/admin/`) |
 | `src/utils/` | Máscaras de entrada (CPF, CEP, telefone, cartão) e formatação de moeda e datas |
 
-O endereço da API está em `src/api/http.ts` (`http://localhost:8080`). O token JWT da sessão fica no `sessionStorage` da aba, então recarregar a página (F5) não desloga, mas fechar a aba sim.
+O endereço da API vem da variável `VITE_API_URL` (arquivo `.env`, modelo em `.env.example`); sem ela, vale `http://localhost:8080` (`src/api/http.ts`). O token JWT da sessão fica no `sessionStorage` da aba, então recarregar a página (F5) não desloga, mas fechar a aba sim.
 
 ## Como rodar
 
 ### Pré-requisitos
 
-- Node.js 20.19+ ou 22.12+ (exigência do Vite 8)
-- Back-end rodando em `http://localhost:8080`, com o PostgreSQL. Veja o README do [astartebeautyback](https://github.com/guimri/astartebeautyback).
+- Node.js 24.x (mínimo 20.19 ou 22.12, exigência do Vite 8)
+- Banco populado e back-end rodando em `http://localhost:8080` (ver o [INSTALACAO_E_DEPLOY.md](https://github.com/guimri/astartebeautyback/blob/master/INSTALACAO_E_DEPLOY.md))
 
 ### Passos
 
@@ -59,7 +61,8 @@ npm install
 npm run dev
 ```
 
-A aplicação abre em **http://localhost:5173**. Essa porta já está liberada no CORS do back-end.
+A aplicação abre em **http://localhost:5173**. Essa porta já está liberada no CORS do back-end. Se a API estiver em
+outro endereço, copie o `.env.example` para `.env` e ajuste o `VITE_API_URL`.
 
 ### Acessos
 
@@ -67,9 +70,18 @@ A aplicação abre em **http://localhost:5173**. Essa porta já está liberada n
 |---|---|---|
 | Administrador | `admin@astarte.com` | `Admin@2026` |
 | Gerente de vendas | `gerente@astarte.com` | `Gerente@2026` |
-| Clientes de demonstração do chatbot | `camila.rocha@clientes.astarte.com`, `lucas.ferreira@clientes.astarte.com` | `SenhaForte@123` |
+| Clientes da carga do banco | `camila.rocha@clientes.astarte.com`, `lucas.ferreira@clientes.astarte.com`, `helena.martins@massa.astarte.com` e outros | `SenhaForte@123` |
 
-O administrador e o gerente são criados pelo back-end na primeira inicialização. As clientes de demonstração só existem depois de rodar `npm run massa:chatbot`. Outros clientes se cadastram em `/cadastrar`.
+Os acessos acima vêm do script de carga do banco (`database/02_carga_dados.sql`, no repositório do back-end). Outros clientes se cadastram em `/cadastrar`.
+
+### Publicação
+
+O `Dockerfile` faz o build de produção e serve os arquivos com nginx (`nginx.conf` trata as rotas do React Router):
+
+```bash
+docker build --build-arg VITE_API_URL=http://SERVIDOR:8080 -t astarte-front .
+docker run -d -p 80:80 astarte-front
+```
 
 ## Scripts
 
@@ -82,16 +94,16 @@ O administrador e o gerente são criados pelo back-end na primeira inicializaç�
 | `npm run cypress:open` | Abre o Cypress no modo interativo |
 | `npm run cypress:run` | Roda todos os testes E2E no modo headless |
 | `npm run massa:analise` | Cria a massa de vendas de nov/2025 em diante para a análise gráfica |
-| `npm run massa:chatbot` | Cria clientes, compras, preferências e conversas para o chatbot e treina o modelo |
+| `npm run massa:chatbot` | Cria clientes, compras, preferências e conversas avaliadas para o chatbot |
 
 ### Massas de dados
 
-Os scripts ficam em `scripts/` e usam a própria API (cadastro, carrinho, checkout, aprovação, entrega). Alguns ajustes, como mover a data das compras, são feitos direto no banco (`localhost:5432`, usuário `astarte`). Os dois scripts podem ser rodados de novo sem duplicar dados.
+Os dados dessas massas já estão no script de carga do banco (`database/02_carga_dados.sql`, no back-end); os scripts servem para gerá-los de novo. Eles ficam em `scripts/` e usam a própria API (cadastro, carrinho, checkout, aprovação, entrega). Alguns ajustes, como mover a data das compras, são feitos direto no banco (`localhost:5432`, usuário `astarte`). Os dois scripts podem ser rodados de novo sem duplicar dados.
 
 1. `npm run massa:analise` cadastra 10 produtos e vendas mês a mês. Demora cerca de 15 minutos por causa da validação simulada do pagamento.
 2. `npm run massa:chatbot` depende da massa anterior. O back-end precisa estar com a variável `GEMINI_API_KEY` configurada, porque o script conversa com o chatbot de verdade.
 
-Para usar outra URL da API, defina a variável `API_URL`.
+Para usar outra URL da API, defina a variável `API_URL`; para outra base, `DB_NAME`.
 
 ## Testes E2E (Cypress)
 
