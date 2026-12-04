@@ -98,7 +98,57 @@ describe('Cliente - Cadastro', () => {
     cy.getBySel('feedback-erro').should('contain.text', 'entrega')
   })
 
-  it('RN0026 - impede cadastro com e-mail já utilizado', () => {
+  it('RN0026 - impede cadastro com campo obrigatório em branco, na tela e na API', () => {
+    const sufixo = `${Date.now()}`
+    preencherDadosBasicos(sufixo)
+    preencherEndereco()
+    cy.getBySel('register-senha').type('SenhaForte@123')
+    cy.getBySel('register-confirmacao-senha').type('SenhaForte@123')
+    cy.getBySel('register-nome').clear()
+
+    cy.getBySel('register-submit').click()
+
+    // a tela não envia o formulário e aponta o campo pendente
+    cy.getBySel('register-nome').then(($nome) => {
+      expect(($nome[0] as HTMLInputElement).validity.valueMissing).to.eq(true)
+    })
+    cy.location('pathname').should('eq', '/cadastrar')
+
+    // a regra também vale no backend: cada campo obrigatório vazio é recusado com mensagem
+    const camposObrigatorios: Array<[string, (cliente: Record<string, any>) => void, string]> = [
+      ['nome', (c) => (c.nome = ''), 'Nome é obrigatório'],
+      ['genero', (c) => (c.genero = ''), 'Gênero é obrigatório'],
+      ['dataNascimento', (c) => (c.dataNascimento = null), 'Data de nascimento é obrigatória'],
+      ['cpf', (c) => (c.cpf = ''), 'CPF é obrigatório'],
+      ['telefone.ddd', (c) => (c.telefone.ddd = ''), 'DDD é obrigatório'],
+      ['email', (c) => (c.email = ''), 'E-mail é obrigatório'],
+    ]
+    camposObrigatorios.forEach(([campo, esvaziar, mensagem]) => {
+      const cliente: Record<string, any> = {
+        genero: 'Feminino',
+        nome: `Cliente Obrigatorio ${sufixo}`,
+        dataNascimento: '1998-04-12',
+        cpf: `2${sufixo}`.slice(-11),
+        telefone: { tipo: 'Celular', ddd: '11', numero: '987654321' },
+        email: `obrigatorio.${sufixo}@teste.com`,
+        senha: 'SenhaForte@123',
+        confirmacaoSenha: 'SenhaForte@123',
+        enderecos: [{
+          nomeEndereco: 'Casa', tipos: ['ENTREGA', 'COBRANCA'], tipoResidencia: 'Apartamento', tipoLogradouro: 'Rua',
+          logradouro: 'Rua das Flores', numero: '123', bairro: 'Centro', cep: '08710-000',
+          cidade: 'Mogi das Cruzes', estado: 'SP', pais: 'Brasil',
+        }],
+      }
+      esvaziar(cliente)
+      cy.request({ method: 'POST', url: `${Cypress.expose('apiUrl')}/api/clientes`, body: cliente, failOnStatusCode: false })
+        .then((resposta) => {
+          expect(resposta.status, campo).to.eq(400)
+          expect(resposta.body.erro).to.eq(`${campo}: ${mensagem}`)
+        })
+    })
+  })
+
+  it('RF0021 - impede cadastro com e-mail já utilizado', () => {
     cy.criarClienteViaApi().then((clienteExistente) => {
       const sufixo = `${Date.now()}`
       preencherDadosBasicos(sufixo)
